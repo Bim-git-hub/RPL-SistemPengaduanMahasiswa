@@ -6,7 +6,10 @@ use App\Models\AuditLogModel;
 use App\Models\KategoriModel;
 use App\Models\LampiranModel;
 use App\Models\PengaduanModel;
+use App\Models\RiwayatStatusModel;
+use App\Models\TanggapanModel;
 use App\Models\UnitModel;
+use App\Libraries\Notifier;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\UploadedFile;
 
@@ -84,6 +87,18 @@ class Pengaduan extends BaseController
         $pengaduanModel->insert($pengaduanData);
         $pengaduanId = (int) $pengaduanModel->getInsertID();
 
+        // PRD §3 tahap 2 + riwayat status awal.
+        model(RiwayatStatusModel::class)->insert([
+            'pengaduan_id' => $pengaduanId,
+            'status_lama' => null,
+            'status_baru' => 'Baru',
+            'pelaku' => 'Sistem',
+            'pelaku_id' => null,
+            'pelaku_role' => 'sistem',
+            'waktu' => date('Y-m-d H:i:s'),
+            'alasan' => 'Tiket dibuat; konfirmasi dikirim; unit + SLA ditetapkan.',
+        ]);
+
         $this->storeAttachments($pengaduanId, $ticketNumber);
 
         model(AuditLogModel::class)->record(
@@ -93,6 +108,17 @@ class Pengaduan extends BaseController
             $anonim ? null : (int) session('userId'),
             $this->request->getIPAddress(),
         );
+
+        // PRD §6 notifikasi `tiket diterima`, `tiket baru`, `eskalasi`; F-15 Satgas kategori sensitif.
+        // `uraian` terenkripsi sudah tersimpan sebelum notifikasi; jangan mutate row `pengaduan`.
+        $created = $pengaduanModel->find($pengaduanId) ?? $pengaduanData;
+        $notifier = new Notifier();
+        $notifier->notifyReporter($created, 'tiket_diterima', 'Tiket diterima', 'Nomor tiket ' . $ticketNumber . ' dibuat; konfirmasi dikirim.');
+        $notifier->notifyUnit($created, 'tiket_baru', 'Tiket baru', 'Tiket ' . $ticketNumber . ' masuk ke unit.');
+        $notifier->notifyAdmin('tiket_baru', 'Tiket baru', 'Tiket ' . $ticketNumber . ' perlu verifikasi dalam 1 hari kerja.', 'pengaduan', (string) $pengaduanId);
+        if ($sensitif) {
+            $notifier->notifySatgas($created, 'eskalasi', 'Kasus sensitif', 'Tiket ' . $ticketNumber . ' kategori sensitif dirujuk ke Satgas.');
+        }
 
         // Kode akses plaintext hanya di response ini; tidak disimpan. PRD F-03.
         return redirect()->to('/pengaduan/konfirmasi')->with('konfirmasi', [
@@ -111,6 +137,8 @@ class Pengaduan extends BaseController
     {
         return view('pengaduan/cek', [
             'pengaduan' => session()->getFlashdata('pengaduan'),
+            'riwayat' => session()->getFlashdata('riwayat') ?? [],
+            'tanggapan' => session()->getFlashdata('tanggapan') ?? [],
         ]);
     }
 
@@ -143,7 +171,157 @@ class Pengaduan extends BaseController
 
         $pengaduan = model(PengaduanModel::class)->decryptUraian($pengaduan);
 
-        return redirect()->to('/pengaduan/cek')->with('pengaduan', $pengaduan);
+        $pengaduanId = (int) $pengaduan['id'];
+
+        return redirect()->to('/pengaduan/cek')->with('pengaduan', $pengaduan)->with('riwayat', model(RiwayatStatusModel::class)->where('pengaduan_id', $pengaduanId)->orderBy('waktu', 'ASC')->findAll())->with('tanggapan', model(TanggapanModel::class)->where('pengaduan_id', $pengaduanId)->where('jenis', 'publik')->orderBy('waktu', 'ASC')->findAll());
+    }
+
+    // F-04 PRD §3 + §6: tiket sendiri, filter status, timeline. `role:mahasiswa`.
+    public function saya(): string
+    {
+        $status = (string) $this->request->getGet('status', '');
+        $query = model(PengaduanModel::class)->where('user_id', (int) session('userId'))->orderBy('created_at', 'DESC');
+
+        if ($status !== '') {
+            $query->where('status', $status);
+        }
+
+        $rows = $query->findAll(200);
+
+        return view('pengaduan/saya', [
+            'pengaduan' => $rows,
+            'status' => $status,
+            'statuses' => ['Baru', 'Diverifikasi', 'Diproses', 'Menunggu Pelapor', 'Selesai', 'Ditutup', 'Ditolak', 'Dibuka Kembali'],
+        ]);
+    }
+
+    public function show(int $id): string
+    {
+        $pengaduanModel = model(PengaduanModel::class);
+        $pengaduan = $pengaduanModel->find($id);
+
+        if ($pengaduan === null || ! $this->canView($pengaduan)) {
+            return view('pengaduan/tiket', ['error' => 'Tiket tidak ditemukan / akses ditolak.']);
+        }
+
+        $pengaduan = $pengaduanModel->decryptUraian($pengaduan);
+        $role = (string) session('role', '');
+        $isOwner = (int) ($pengaduan['user_id'] ?? 0) === (int) session('userId') && ! (int) $pengaduan['anonim'];
+
+        // PRD F-07: catatan internal tidak terlihat pelapor. Mahasiswa hanya `publik`.
+        $tanggapanQuery = model(TanggapanModel::class)->where('pengaduan_id', $id)->orderBy('waktu', 'ASC');
+        if (! in_array($role, ['petugas', 'admin', 'satgas'], true)) {
+            $tanggapanQuery->where('jenis', 'publik');
+        }
+
+        $kategori = model(KategoriModel::class)->find((int) $pengaduan['kategori_id']);
+        $unit = ! empty($pengaduan['unit_id']) ? model(UnitModel::class)->find((int) $pengaduan['unit_id']) : null;
+
+        return view('pengaduan/tiket', [
+            'pengaduan' => $pengaduan,
+            'kategori' => $kategori,
+            'unit' => $unit,
+            'tanggapan' => $tanggapanQuery->findAll(),
+            'riwayat' => model(RiwayatStatusModel::class)->where('pengaduan_id', $id)->orderBy('waktu', 'ASC')->findAll(),
+            'lampiran' => model(LampiranModel::class)->where('pengaduan_id', $id)->orderBy('created_at', 'ASC')->findAll(),
+            'canHandle' => in_array($role, ['petugas', 'satgas'], true),
+            'isOwner' => $isOwner,
+            'role' => $role,
+        ]);
+    }
+
+    // F-05 membalas permintaan info; balasan lampiran; status Menunggu Pelapor → Diproses. `role:mahasiswa`.
+    public function reply(int $id): RedirectResponse
+    {
+        if (! $this->validate(['isi' => 'required'])) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $attachmentError = $this->validateAttachments();
+        if ($attachmentError !== null) {
+            return redirect()->back()->withInput()->with('errors', ['lampiran' => $attachmentError]);
+        }
+
+        $pengaduanModel = model(PengaduanModel::class);
+        $pengaduan = $pengaduanModel->find($id);
+
+        if (
+            $pengaduan === null
+            || (int) $pengaduan['anonim'] !== 0
+            || (int) $pengaduan['user_id'] !== (int) session('userId')
+            || $pengaduan['status'] !== 'Menunggu Pelapor'
+        ) {
+            return redirect()->back()->with('error', 'Balasan hanya untuk permintaan info pada tiket sendiri.');
+        }
+
+        $tanggapanModel = model(TanggapanModel::class);
+        $tanggapanModel->insert([
+            'pengaduan_id' => $id,
+            'penulis' => (string) session('name'),
+            'penulis_id' => (int) session('userId'),
+            'penulis_role' => 'mahasiswa',
+            'isi' => (string) $this->request->getPost('isi'),
+            'jenis' => 'publik',
+            'waktu' => date('Y-m-d H:i:s'),
+        ]);
+        $tanggapanId = (int) $tanggapanModel->getInsertID();
+
+        $this->storeAttachments($id, (string) $pengaduan['ticket_number'], $tanggapanId);
+        $pengaduanModel->transition($id, 'Diproses', (string) session('name'), (int) session('userId'), 'mahasiswa', 'Pelapor membalas permintaan info');
+
+        (new Notifier())->notifyUnit($pengaduan, 'pelapor_membalas', 'Pelapor membalas', 'Tiket ' . $pengaduan['ticket_number'] . ': pelapor membalas.');
+        model(AuditLogModel::class)->record('reporter_replied', 'pengaduan', (string) $id, (int) session('userId'), $this->request->getIPAddress());
+
+        return redirect()->back()->with('message', 'Balasan dikirim; status Diproses.');
+    }
+
+    // F-05 anonim membalas permintaan info dengan nomor tiket + kode akses. No `auth`, CSRF. Status Diproses.
+    public function anonymousReply(): RedirectResponse
+    {
+        $rules = ['ticket_number' => 'required|max_length[32]', 'access_code' => 'required|max_length[64]', 'isi' => 'required'];
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $attachmentError = $this->validateAttachments();
+        if ($attachmentError !== null) {
+            return redirect()->back()->withInput()->with('errors', ['lampiran' => $attachmentError]);
+        }
+
+        $ticketNumber = trim((string) $this->request->getPost('ticket_number'));
+        $accessCode = trim((string) $this->request->getPost('access_code'));
+        $pengaduanModel = model(PengaduanModel::class);
+        $pengaduan = $pengaduanModel->findByTicketNumber($ticketNumber);
+
+        if (
+            $pengaduan === null
+            || (int) $pengaduan['anonim'] !== 1
+            || $pengaduan['access_code_hash'] === null
+            || ! hash_equals((string) $pengaduan['access_code_hash'], hash('sha256', $accessCode))
+            || $pengaduan['status'] !== 'Menunggu Pelapor'
+        ) {
+            return redirect()->back()->withInput()->with('error', 'Tiket/kode akses salah atau bukan status Menunggu Pelapor.');
+        }
+
+        $tanggapanModel = model(TanggapanModel::class);
+        $tanggapanModel->insert([
+            'pengaduan_id' => (int) $pengaduan['id'],
+            'penulis' => 'Pelapor anonim',
+            'penulis_id' => null, // anonim tidak simpan identitas
+            'penulis_role' => 'mahasiswa',
+            'isi' => (string) $this->request->getPost('isi'),
+            'jenis' => 'publik',
+            'waktu' => date('Y-m-d H:i:s'),
+        ]);
+        $tanggapanId = (int) $tanggapanModel->getInsertID();
+
+        $this->storeAttachments((int) $pengaduan['id'], (string) $pengaduan['ticket_number'], $tanggapanId);
+        $pengaduanModel->transition((int) $pengaduan['id'], 'Diproses', 'Pelapor anonim', null, 'mahasiswa', 'Pelapor membalas permintaan info');
+
+        (new Notifier())->notifyUnit($pengaduan, 'pelapor_membalas', 'Pelapor membalas', 'Tiket ' . $ticketNumber . ': pelapor anonim membalas.');
+        model(AuditLogModel::class)->record('reporter_replied', 'pengaduan', (string) $pengaduan['id'], null, $this->request->getIPAddress());
+
+        return redirect()->to('/pengaduan/cek')->with('message', 'Balasan dikirim; status Diproses.');
     }
 
     /**
@@ -194,7 +372,7 @@ class Pengaduan extends BaseController
         return null;
     }
 
-    private function storeAttachments(int $pengaduanId, string $ticketNumber): void
+    private function storeAttachments(int $pengaduanId, string $ticketNumber, ?int $tanggapanId = null): void
     {
         $files = array_values(array_filter($this->uploadedFiles(), static fn (UploadedFile $file): bool => $file->getError() !== UPLOAD_ERR_NO_FILE));
 
@@ -225,6 +403,7 @@ class Pengaduan extends BaseController
 
             $lampiranModel->insert([
                 'pengaduan_id' => $pengaduanId,
+                'tanggapan_id' => $tanggapanId,
                 'original_name' => $file->getClientName(),
                 'mime_type' => strtolower($file->getMimeType()),
                 'size' => $file->getSize() === false ? 0 : $file->getSize(),
@@ -233,6 +412,36 @@ class Pengaduan extends BaseController
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
         }
+    }
+
+    /**
+     * PRD §3 kontrol akses. Petugas hanya unit; Satgas kategori sensitif; Pimpinan hanya dashboard/eskalasi (commit 5).
+     *
+     * @param array<string, mixed> $pengaduan
+     */
+    private function canView(array $pengaduan): bool
+    {
+        $role = (string) session('role', '');
+
+        if ($role === 'admin') {
+            return true;
+        }
+        if ($role === 'satgas') {
+            $kategori = model(KategoriModel::class)->find((int) $pengaduan['kategori_id']);
+
+            return ($kategori['sensitivity'] ?? 'normal') === 'sensitif'; // F-15
+        }
+        if ((int) ($pengaduan['user_id'] ?? 0) === (int) session('userId') && ! (int) $pengaduan['anonim']) {
+            return true;
+        }
+        if ($role === 'petugas' && ! empty($pengaduan['unit_id'])) {
+            $user = model(\App\Models\UserModel::class)->findById((int) session('userId'));
+            $unit = model(UnitModel::class)->find((int) $pengaduan['unit_id']);
+
+            return ($user['unit'] ?? null) !== null && ($user['unit'] ?? null) === ($unit['name'] ?? null);
+        }
+
+        return false;
     }
 
     private function generateTicketNumber(): string

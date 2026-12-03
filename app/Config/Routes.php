@@ -19,8 +19,36 @@ $routes->post('/pengaduan', 'Pengaduan::attemptCreate', ['filter' => ['auth', 'r
 $routes->get('/pengaduan/konfirmasi', 'Pengaduan::konfirmasi', ['filter' => 'auth']);
 $routes->get('/pengaduan/cek', 'Pengaduan::cek');
 $routes->post('/pengaduan/cek', 'Pengaduan::checkAnonymous');
+$routes->post('/pengaduan/cek/balas', 'Pengaduan::anonymousReply'); // F-05 anonim + kode akses
+
+// F-04/F-05 pelapor.
+$routes->get('/pengaduan/saya', 'Pengaduan::saya', ['filter' => ['auth', 'role:mahasiswa']]);
+$routes->get('/pengaduan/tiket/{id}', 'Pengaduan::show', ['filter' => 'auth']);
+$routes->post('/pengaduan/tiket/{id}/balas', 'Pengaduan::reply', ['filter' => ['auth', 'role:mahasiswa']]);
+
+// Notifikasi in-app PRD F-09.
+$routes->get('/notifikasi', 'Notification::index', ['filter' => 'auth']);
+$routes->post('/notifikasi/{id}/baca', 'Notification::markRead', ['filter' => 'auth']);
 
 // RBAC PRD §3. `auth` + `role`.
 $routes->get('/admin', 'Home::admin', ['filter' => ['auth', 'role:admin']]);
 $routes->get('/pimpinan', 'Home::pimpinan', ['filter' => ['auth', 'role:pimpinan']]);
 $routes->get('/satgas', 'Home::satgas', ['filter' => ['auth', 'role:satgas']]);
+
+// Workflow PRD F-06/F-07/F-08 + F-15. `role`. Only Admin pengalihan.
+$routes->get('/admin/pengaduan', 'Workflow::admin', ['filter' => ['auth', 'role:admin']]);
+$routes->post('/admin/pengaduan/{id}/verifikasi', 'Workflow::verifikasi', ['filter' => ['auth', 'role:admin']]);
+$routes->post('/admin/pengaduan/{id}/tolak', 'Workflow::tolak', ['filter' => ['auth', 'role:admin']]);
+$routes->post('/admin/pengaduan/{id}/pengalihan', 'Workflow::pengalihan', ['filter' => ['auth', 'role:admin']]); // hanya Admin PRD §3
+
+// Petugas unit PRD F-07.
+$routes->get('/petugas/pengaduan', 'Workflow::petugas', ['filter' => ['auth', 'role:petugas']]);
+$routes->post('/petugas/pengaduan/{id}/tanggapan', 'Workflow::tanggapan', ['filter' => ['auth', 'role:petugas']]);
+$routes->post('/petugas/pengaduan/{id}/minta-info', 'Workflow::mintaInfo', ['filter' => ['auth', 'role:petugas']]);
+$routes->post('/petugas/pengaduan/{id}/selesai', 'Workflow::selesai', ['filter' => ['auth', 'role:petugas']]);
+
+// Satgas F-15 kategori sensitif jalur terpisah; tidak tampil dashboard unit.
+$routes->get('/satgas/pengaduan', 'Workflow::satgas', ['filter' => ['auth', 'role:satgas']]);
+$routes->post('/satgas/pengaduan/{id}/tanggapan', 'Workflow::tanggapan', ['filter' => ['auth', 'role:satgas']]);
+$routes->post('/satgas/pengaduan/{id}/minta-info', 'Workflow::mintaInfo', ['filter' => ['auth', 'role:satgas']]);
+$routes->post('/satgas/pengaduan/{id}/selesai', 'Workflow::selesai', ['filter' => ['auth', 'role:satgas']]);

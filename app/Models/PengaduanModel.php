@@ -15,6 +15,8 @@ class PengaduanModel extends Model
     protected $allowedFields = [
         'ticket_number', 'user_id', 'kategori_id', 'unit_id', 'judul', 'uraian', 'anonim',
         'access_code_hash', 'status', 'prioritas', 'first_response_due_at', 'sla_deadline',
+        'waktu_respons', 'waktu_selesai', 'sla_paused_at', 'sla_paused_seconds',
+        'sla_reminder_sent_at', 'sla_escalated_at', 'first_response_reminder_sent_at', 'first_response_escalated_at',
     ];
 
     public function findByTicketNumber(string $ticketNumber): ?array
@@ -31,6 +33,61 @@ class PengaduanModel extends Model
         }
 
         return $pengaduan;
+    }
+
+    // Status PRD §3 + riwayat status. `pelaku`, `alasan`. `waktu_respons/waktu_selesai`.
+    public function transition(
+        int $pengaduanId,
+        string $statusBaru,
+        ?string $pelaku = null,
+        ?int $pelakuId = null,
+        ?string $pelakuRole = null,
+        ?string $alasan = null,
+    ): void {
+        $pengaduan = $this->find($pengaduanId);
+        if ($pengaduan === null) {
+            return;
+        }
+
+        $statusLama = (string) $pengaduan['status'];
+        $now = date('Y-m-d H:i:s');
+        $update = ['status' => $statusBaru, 'updated_at' => $now];
+
+        if ($pengaduan['waktu_respons'] === null && in_array($statusBaru, ['Diverifikasi', 'Diproses'], true)) {
+            $update['waktu_respons'] = $now;
+        }
+        if (in_array($statusBaru, ['Selesai'], true)) {
+            $update['waktu_selesai'] = $now;
+        }
+        if (in_array($statusBaru, ['Ditutup', 'Ditolak'], true)) {
+            $update['waktu_selesai'] = $pengaduan['waktu_selesai'] ?? $now;
+        }
+
+        // Menunggu Pelapor: SLA berhenti sementara PRD §3.
+        if ($statusBaru === 'Menunggu Pelapor' && $statusLama !== 'Menunggu Pelapor' && empty($pengaduan['sla_paused_at'])) {
+            $update['sla_paused_at'] = $now;
+        }
+        if ($statusLama === 'Menunggu Pelapor' && $statusBaru !== 'Menunggu Pelapor' && ! empty($pengaduan['sla_paused_at'])) {
+            $pausedAt = strtotime((string) $pengaduan['sla_paused_at']);
+            $pausedSeconds = max(0, time() - ($pausedAt === false ? time() : $pausedAt));
+            $update['sla_paused_seconds'] = ((int) $pengaduan['sla_paused_seconds']) + $pausedSeconds;
+            $update['sla_paused_at'] = null;
+
+            // Deadline disimpan; `sla_paused_seconds` dipakai SlaService menggeser batas saat scan.
+        }
+
+        $this->update($pengaduanId, $update);
+
+        model(RiwayatStatusModel::class)->insert([
+            'pengaduan_id' => $pengaduanId,
+            'status_lama' => $statusLama,
+            'status_baru' => $statusBaru,
+            'pelaku' => $pelaku ?? (string) session('name', 'Sistem'),
+            'pelaku_id' => $pelakuId ?? (is_int(session('userId')) ? session('userId') : null),
+            'pelaku_role' => $pelakuRole ?? (string) session('role', 'sistem'),
+            'waktu' => $now,
+            'alasan' => $alasan,
+        ]);
     }
 
     // SLA usulan hari kerja PRD §3. Libur kampus belum diketahui; hanya Sabtu/Minggu.

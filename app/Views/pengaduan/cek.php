@@ -10,9 +10,11 @@
         <h1>Cek pengaduan anonim</h1>
         <?php $error = session()->getFlashdata('error'); ?>
         <?php if ($error): ?><p role="alert"><strong><?= esc($error) ?></strong></p><?php endif; ?>
+        <?php $message = session()->getFlashdata('message'); ?>
+        <?php if ($message): ?><p role="status"><strong><?= esc($message) ?></strong></p><?php endif; ?>
         <?php $errors = session()->getFlashdata('errors') ?? []; ?>
         <?php if ($errors): ?>
-            <ul><?php foreach ($errors as $message): ?><li><?= esc($message) ?></li><?php endforeach; ?></ul>
+            <ul><?php foreach ($errors as $msg): ?><li><?= esc($msg) ?></li><?php endforeach; ?></ul>
         <?php endif; ?>
 
         <form method="post" action="/pengaduan/cek">
@@ -31,6 +33,24 @@
             <p>Judul: <?= esc($pengaduan['judul'] ?? '-') ?></p>
             <p>Uraian: <?= esc($pengaduan['uraian'] ?? '-') ?></p>
             <p>Dibuat: <?= esc($pengaduan['created_at'] ?? '-') ?></p>
+
+            <h3>Linimasa status</h3>
+            <ol><?php foreach ($riwayat as $r): ?><li><time><?= esc($r['waktu']) ?></time> <?= esc($r['status_lama'] ?? '-') ?> → <strong><?= esc($r['status_baru']) ?></strong> <?= esc($r['alasan'] ?? '') ?></li><?php endforeach; ?></ol>
+
+            <h3>Percakapan publik</h3>
+            <?php foreach ($tanggapan as $t): ?><p><strong><?= esc($t['penulis']) ?></strong>: <?= esc($t['isi']) ?></p><?php endforeach; ?>
+
+            <?php if ($pengaduan['status'] === 'Menunggu Pelapor'): ?>
+                <h3>Balas permintaan informasi</h3>
+                <form method="post" action="/pengaduan/cek/balas" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="ticket_number" value="<?= esc($pengaduan['ticket_number']) ?>">
+                    <p><label>Kode akses</label><input name="access_code" required maxlength="64"></p>
+                    <textarea name="isi" required></textarea>
+                    <input type="file" name="lampiran[]" multiple accept=".pdf,.jpg,.jpeg,.png,.mp4">
+                    <button type="submit">Balas</button>
+                </form>
+            <?php endif; ?>
         <?php endif; ?>
     </main>
 </body>
