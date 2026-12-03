@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="SIRENA — Sistem Pengaduan Mahasiswa" width="100%" />
+<img src="banner.svg" alt="SIRENA - Sistem Pengaduan Mahasiswa" width="100%" />
 
 <br />
 
