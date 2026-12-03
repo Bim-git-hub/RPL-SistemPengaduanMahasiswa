@@ -55,6 +55,9 @@ jobs:
           if [ -x vendor/bin/php-cs-fixer ]; then vendor/bin/php-cs-fixer fix --dry-run --diff; else echo "php-cs-fixer tidak terpasang, dilewati"; fi
         continue-on-error: true
 
+      - name: Generate encryption key (lokal CI, tidak di-commit)
+        run: php spark key:generate
+
       - name: Jalankan migrasi
         run: php spark migrate --all
 
