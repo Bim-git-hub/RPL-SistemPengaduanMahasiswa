@@ -179,7 +179,7 @@ class Pengaduan extends BaseController
     // F-04 PRD §3 + §6: tiket sendiri, filter status, timeline. `role:mahasiswa`.
     public function saya(): string
     {
-        $status = (string) $this->request->getGet('status', '');
+        $status = (string) ($this->request->getGet('status') ?? '');
         $query = model(PengaduanModel::class)->where('user_id', (int) session('userId'))->orderBy('created_at', 'DESC');
 
         if ($status !== '') {
@@ -228,6 +228,91 @@ class Pengaduan extends BaseController
             'isOwner' => $isOwner,
             'role' => $role,
         ]);
+    }
+
+    // F-10 membalas hasil + reopen. PRD §3/F-10. `role:mahasiswa`. status `Selesai`.
+    public function rate(int $id): RedirectResponse
+    {
+        if (! $this->validate(['rating' => 'required|integer|greater_than[0]|less_than[6]', 'komentar' => 'permit_empty', 'puas' => 'required|in_list[0,1]'])) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $pengaduanModel = model(PengaduanModel::class);
+        $pengaduan = $pengaduanModel->find($id);
+
+        if ($pengaduan === null || (int) $pengaduan['anonim'] === 1 || (int) $pengaduan['user_id'] !== (int) session('userId') || $pengaduan['status'] !== 'Selesai') {
+            return redirect()->back()->with('error', 'Nilai hanya untuk tanggapan akhir pada tiket sendiri.');
+        }
+
+        $rating = (int) $this->request->getPost('rating');
+        $komentar = trim((string) $this->request->getPost('komentar'));
+        $puas = (int) $this->request->getPost('puas') === 1;
+        $reopenedCount = (int) $pengaduan['reopened_count'];
+
+        // PRD F-10: buka ulang maks 1; lalu naik ke Admin/pimpinan. `Dibuka Kembali`.
+        if (! $puas && $reopenedCount >= 1) {
+            return redirect()->back()->with('error', 'Tiket hanya bisa dibuka kembali satu kali.');
+        }
+
+        $pengaduanModel->update($id, [
+            'rating' => $rating,
+            'komentar' => $komentar !== '' ? $komentar : null,
+            'rating_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        if ($puas) {
+            $pengaduanModel->transition($id, 'Ditutup', (string) session('name'), (int) session('userId'), 'mahasiswa', 'Pelapor puas');
+        } else {
+            $pengaduanModel->update($id, ['reopened_count' => $reopenedCount + 1, 'reopened_at' => date('Y-m-d H:i:s')]);
+            $pengaduanModel->transition($id, 'Dibuka Kembali', (string) session('name'), (int) session('userId'), 'mahasiswa', 'Pelapor tidak puas');
+            $notifier = new Notifier();
+            $notifier->notifyUnit($pengaduan, 'tiket_dibuka_kembali', 'Tiket dibuka kembali', 'Tiket ' . $pengaduan['ticket_number'] . ' dibuka kembali.');
+            $notifier->notifyAdmin('tiket_dibuka_kembali', 'Tiket dibuka kembali', 'Tiket ' . $pengaduan['ticket_number'] . ' dibuka kembali; naik ke Admin/pimpinan.', 'pengaduan', (string) $id);
+        }
+
+        model(AuditLogModel::class)->record($puas ? 'ticket_closed_by_reporter' : 'ticket_reopened', 'pengaduan', (string) $id, (int) session('userId'), $this->request->getIPAddress());
+
+        return redirect()->back()->with('message', $puas ? 'Terima kasih; tiket ditutup.' : 'Tiket dibuka kembali.');
+    }
+
+    // F-10 anonim menilai hasil via nomor tiket + kode akses. Tidak simpan identitas.
+    public function anonymousRate(): RedirectResponse
+    {
+        $rules = ['ticket_number' => 'required|max_length[32]', 'access_code' => 'required|max_length[64]', 'rating' => 'required|integer|greater_than[0]|less_than[6]', 'komentar' => 'permit_empty', 'puas' => 'required|in_list[0,1]'];
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $pengaduanModel = model(PengaduanModel::class);
+        $pengaduan = $pengaduanModel->findByTicketNumber(trim((string) $this->request->getPost('ticket_number')));
+        $accessCode = trim((string) $this->request->getPost('access_code'));
+
+        if ($pengaduan === null || (int) $pengaduan['anonim'] !== 1 || $pengaduan['access_code_hash'] === null || ! hash_equals((string) $pengaduan['access_code_hash'], hash('sha256', $accessCode)) || $pengaduan['status'] !== 'Selesai') {
+            return redirect()->back()->withInput()->with('error', 'Tiket/kode akses salah atau bukan status Selesai.');
+        }
+
+        $reopenedCount = (int) $pengaduan['reopened_count'];
+        $puas = (int) $this->request->getPost('puas') === 1;
+        if (! $puas && $reopenedCount >= 1) {
+            return redirect()->back()->withInput()->with('error', 'Tiket hanya bisa dibuka kembali satu kali.');
+        }
+
+        $id = (int) $pengaduan['id'];
+        $pengaduanModel->update($id, ['rating' => (int) $this->request->getPost('rating'), 'komentar' => trim((string) $this->request->getPost('komentar')) ?: null, 'rating_at' => date('Y-m-d H:i:s')]);
+
+        if ($puas) {
+            $pengaduanModel->transition($id, 'Ditutup', 'Pelapor anonim', null, 'mahasiswa', 'Pelapor puas');
+        } else {
+            $pengaduanModel->update($id, ['reopened_count' => $reopenedCount + 1, 'reopened_at' => date('Y-m-d H:i:s')]);
+            $pengaduanModel->transition($id, 'Dibuka Kembali', 'Pelapor anonim', null, 'mahasiswa', 'Pelapor tidak puas');
+            $notifier = new Notifier();
+            $notifier->notifyUnit($pengaduan, 'tiket_dibuka_kembali', 'Tiket dibuka kembali', 'Tiket ' . $pengaduan['ticket_number'] . ' dibuka kembali.');
+            $notifier->notifyAdmin('tiket_dibuka_kembali', 'Tiket dibuka kembali', 'Tiket ' . $pengaduan['ticket_number'] . ' dibuka kembali.', 'pengaduan', (string) $id);
+        }
+
+        model(AuditLogModel::class)->record($puas ? 'ticket_closed_by_reporter' : 'ticket_reopened', 'pengaduan', (string) $id, null, $this->request->getIPAddress());
+
+        return redirect()->to('/pengaduan/cek')->with('message', $puas ? 'Terima kasih; tiket ditutup.' : 'Tiket dibuka kembali.');
     }
 
     // F-05 membalas permintaan info; balasan lampiran; status Menunggu Pelapor → Diproses. `role:mahasiswa`.

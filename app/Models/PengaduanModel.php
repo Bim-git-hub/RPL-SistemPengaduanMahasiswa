@@ -17,6 +17,7 @@ class PengaduanModel extends Model
         'access_code_hash', 'status', 'prioritas', 'first_response_due_at', 'sla_deadline',
         'waktu_respons', 'waktu_selesai', 'sla_paused_at', 'sla_paused_seconds',
         'sla_reminder_sent_at', 'sla_escalated_at', 'first_response_reminder_sent_at', 'first_response_escalated_at',
+        'rating', 'komentar', 'reopened_count', 'reopened_at', 'rating_at', 'closed_at',
     ];
 
     public function findByTicketNumber(string $ticketNumber): ?array
@@ -61,6 +62,11 @@ class PengaduanModel extends Model
         }
         if (in_array($statusBaru, ['Ditutup', 'Ditolak'], true)) {
             $update['waktu_selesai'] = $pengaduan['waktu_selesai'] ?? $now;
+            $update['closed_at'] = $now;
+        }
+        if ($statusBaru === 'Dibuka Kembali') {
+            $update['waktu_selesai'] = null;
+            $update['closed_at'] = null;
         }
 
         // Menunggu Pelapor: SLA berhenti sementara PRD §3.

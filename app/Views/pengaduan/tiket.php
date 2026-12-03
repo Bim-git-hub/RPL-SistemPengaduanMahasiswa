@@ -51,6 +51,18 @@
         </form>
     <?php endif; ?>
 
+    <?php if ($isOwner && $pengaduan['status'] === 'Selesai' && (int) $pengaduan['anonim'] === 0): ?>
+        <h3>Nilai hasil</h3>
+        <form method="post" action="/pengaduan/tiket/<?= (int) $pengaduan['id'] ?>/nilai">
+            <?= csrf_field() ?>
+            <label>Rating 1–5 <input type="number" name="rating" min="1" max="5" required></label>
+            <label>Komentar <textarea name="komentar"></textarea></label>
+            <label><input type="radio" name="puas" value="1" checked> Setuju / puas → Ditutup</label>
+            <label><input type="radio" name="puas" value="0" <?= (int) $pengaduan['reopened_count'] >= 1 ? 'disabled' : '' ?>> Tidak puas → Dibuka Kembali (maks 1)</label>
+            <button type="submit">Kirim penilaian</button>
+        </form>
+    <?php endif; ?>
+
     <?php if ($canHandle): ?>
         <?php $base = $role === 'satgas' ? '/satgas/pengaduan' : '/petugas/pengaduan'; ?>
         <?php if ($role === 'admin'): $base = '/petugas/pengaduan'; endif; ?>

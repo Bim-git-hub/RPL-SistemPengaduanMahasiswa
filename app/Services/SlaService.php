@@ -68,6 +68,26 @@ final class SlaService
             // Sensitif dirujuk Satgas PRD §3/F-15; pemberitahuan saat tiket dibuat + SLA eskalasi.
         }
 
+        $count += $this->closeResolvedWithoutReply($pengaduanModel, $notifier, $now);
+
+        return $count;
+    }
+
+    // PRD §3/F-10: Ditutup pelapor puas atau tidak merespons 7 hari.
+    private function closeResolvedWithoutReply(PengaduanModel $pengaduanModel, Notifier $notifier, int $now): int
+    {
+        $count = 0;
+        $cutoff = date('Y-m-d H:i:s', $now - 7 * 86400);
+        $rows = $pengaduanModel->where('status', 'Selesai')->where('waktu_selesai <=', $cutoff)->findAll(200);
+
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+            $pengaduanModel->transition($id, 'Ditutup', 'Sistem', null, 'sistem', 'Pelapor tidak merespons 7 hari');
+            $notifier->notifyReporter($row, 'tiket_ditutup', 'Tiket ditutup', 'Tiket ' . $row['ticket_number'] . ' ditutup otomatis karena tidak merespons 7 hari.');
+            model(AuditLogModel::class)->record('ticket_auto_closed', 'pengaduan', (string) $id, null, null);
+            $count++;
+        }
+
         return $count;
     }
 

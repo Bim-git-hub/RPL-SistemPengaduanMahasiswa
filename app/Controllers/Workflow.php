@@ -87,7 +87,7 @@ class Workflow extends BaseController
         }
 
         $unitId = (int) $this->request->getPost('unit_id');
-        $alasan = (string) $this->request->getPost('alasan', '');
+        $alasan = (string) $this->request->getPost('alasan');
         $pengaduan = model(PengaduanModel::class)->find($id);
         $unit = model(UnitModel::class)->find($unitId);
 

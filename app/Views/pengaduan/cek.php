@@ -51,6 +51,20 @@
                     <button type="submit">Balas</button>
                 </form>
             <?php endif; ?>
+
+            <?php if ($pengaduan['status'] === 'Selesai'): ?>
+                <h3>Nilai hasil anonim</h3>
+                <form method="post" action="/pengaduan/cek/nilai">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="ticket_number" value="<?= esc($pengaduan['ticket_number']) ?>">
+                    <p><label>Kode akses</label><input name="access_code" required maxlength="64"></p>
+                    <label>Rating 1–5 <input type="number" name="rating" min="1" max="5" required></label>
+                    <label>Komentar <textarea name="komentar"></textarea></label>
+                    <label><input type="radio" name="puas" value="1" checked> Setuju → Ditutup</label>
+                    <label><input type="radio" name="puas" value="0" <?= (int) $pengaduan['reopened_count'] >= 1 ? 'disabled' : '' ?>> Tidak puas → Dibuka Kembali maks 1</label>
+                    <button type="submit">Kirim penilaian</button>
+                </form>
+            <?php endif; ?>
         <?php endif; ?>
     </main>
 </body>

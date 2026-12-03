@@ -2,7 +2,7 @@
 
 Produk: Sistem Pengaduan Mahasiswa (CodeIgniter 4).
 Sumber: PRD `docs/PRD Sistem Pengaduan Mahasiswa.md` §5, §7 + inferensi engineering.
-Status: kerangka commit 1; diperbarui tiap rilis.
+Status: final commit 5; diperbarui tiap rilis.
 Catatan: pemilik layanan/produk di kampus masih **Pertanyaan Terbuka PRD §7**. Field *Owner* diisi sementara; finalisasi bersama pemangku kepentingan.
 
 ## Skala
@@ -17,7 +17,7 @@ Catatan: pemilik layanan/produk di kampus masih **Pertanyaan Terbuka PRD §7**. 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R-01 | Kebocoran identitas pelapor (anonim tidak benar-benar anonim) | Privasi | Tinggi | Sedang | 6 | Pemisahan data anonim; identitas asli tidak di tabel terlihat petugas; `access_code_hash`; akses identitas hanya prosedur khusus + audit; RBAC ketat; uji penetrasi | Admin/Keamanan kampus | Terbuka |
 | R-02 | Penyalahgunaan kategori sensitif (kekerasan/pelecehan) untuk melihat data korban | Privasi/Etika | Tinggi | Sedang | 6 | Jalur Satgas terpisah (F-15); akses terbatas; tidak tampil dashboard unit; semua akses dicatat; kebijakan rujukan (bukan proses disipliner di sistem) | Petugas Satgas + Admin | Terbuka |
-| R-03 | Kebocoran data tiket/uraian/lampiran | Keamanan | Tinggi | Sedang | 6 | HTTPS/TLS; enkripsi at rest uraian + lampiran; RBAC; audit log tidak dapat diubah; pembatasan percobaan login; OWASP Top 10; uji penetrasi | Keamanan kampus | Terbuka |
+| R-03 | Kebocoran data tiket/uraian/lampiran | Keamanan | Tinggi | Sedang | 6 | HTTPS/TLS; enkripsi at rest uraian + lampiran; ciphertext disimpan base64 (`rawData=false`) agar kolom TEXT tidak memotong byte NUL (BUG-002); RBAC; audit log tidak dapat diubah; pembatasan percobaan login; OWASP Top 10; uji penetrasi | Keamanan kampus | Terbuka |
 | R-04 | Petugas tidak merespons → kepercayaan mahasiswa runtuh | Layanan | Tinggi | Sedang | 6 | SLA jelas; pengingat 75%; eskalasi otomatis ke kepala unit + Admin; laporan kepatuhan SLA; metrik respons 2 hari kerja | Kepala unit + Admin | Terbuka |
 | R-05 | Pengaduan tanpa unit penanggung jawab > 1 hari kerja | Layanan | Tinggi | Sedang | 6 | Admin verifikasi 1 hari kerja; eskalasi; dashboard; metrik target 0 | Admin | Terbuka |
 | R-06 | Laporan palsu / spam / penyalahgunaan | Layanan | Sedang | Sedang | 4 | Verifikasi Admin; pembatasan jumlah pengajuan per hari; kebijakan penggunaan; alasan penolakan wajib | Admin | Terbuka |
@@ -32,6 +32,14 @@ Catatan: pemilik layanan/produk di kampus masih **Pertanyaan Terbuka PRD §7**. 
 | R-15 | Performa (≤3s halaman utama; 500 pengguna bersamaan) | Teknis | Sedang | Sedang | 4 | Halaman utama ≤3 detik; cache; paginasi; uji beban; DB indexing | DevOps | Terbuka |
 | R-16 | Retensi data tidak dipatuhi | Kepatuhan | Tinggi | Rendah | 3 | Kebijakan arsip kampus (usulan 5 tahun) lalu anonimisasi; `php spark` job retensi nanti | Hukum/Admin | Terbuka |
 | R-17 | Tidak ada pemilik produk/layanan | Proses | Sedang | Tinggi | 6 | Tetapkan pemilik produk + penanggung jawab layanan (PRD §7) | Pimpinan | Terbuka |
+
+## Status Mitigasi Teknis (commit 5)
+
+- R-01/R-07: pengaduan anonim menyimpan `user_id = NULL` + `access_code_hash` SHA-256; kode akses plaintext hanya ditampilkan sekali. Diverifikasi `PengaduanTest`.
+- R-02: jalur Satgas terpisah dari dashboard unit; aksi Satgas memakai filter `role:satgas`. Diverifikasi route + `WorkflowTest`.
+- R-03: `uraian` dan lampiran terenkripsi at rest. Format ciphertext base64 mencegah truncation SQLite (BUG-002, lihat `docs/bug-report.md`).
+- R-04/R-05/R-10: SLA + eskalasi + auto-close 7 hari berjalan via `php spark sla:scan`; pengingat/eskalasi diverifikasi `WorkflowTest` dan `Commit5Test`.
+- R-11: CI/CD skeleton + docs tersedia; target hosting tetap keputusan pemangku kepentingan (PRD §7).
 
 ## Catatan Privasi (PRD §5, F-03, §6)
 
