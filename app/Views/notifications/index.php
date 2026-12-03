@@ -11,10 +11,19 @@
     </div>
 </div>
 
+<?php $unread = count(array_filter($notifications, static fn($n) => ! $n['read_at'])); ?>
 <section class="card">
     <div class="card__head">
         <h2>Kotak masuk</h2>
-        <span class="card__hint"><?= count($notifications) ?> notifikasi</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="card__hint"><?= count($notifications) ?> notifikasi</span>
+            <?php if ($unread > 0): ?>
+                <form method="post" action="/notifikasi/baca-semua" style="margin:0">
+                    <?= csrf_field() ?>
+                    <button class="btn btn--sm btn--ghost" type="submit">Tandai semua dibaca (<?= $unread ?>)</button>
+                </form>
+            <?php endif; ?>
+        </div>
     </div>
 
     <?php if ($notifications === []): ?>

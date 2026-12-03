@@ -32,6 +32,7 @@ $routes->post('/pengaduan/tiket/(:num)/nilai', 'Pengaduan::rate/$1', ['filter' =
 
 // Notifikasi in-app PRD F-09.
 $routes->get('/notifikasi', 'Notification::index', ['filter' => 'auth']);
+$routes->post('/notifikasi/baca-semua', 'Notification::markAllRead', ['filter' => 'auth']);
 $routes->post('/notifikasi/(:num)/baca', 'Notification::markRead/$1', ['filter' => 'auth']);
 
 // RBAC PRD §3. `auth` + `role`.

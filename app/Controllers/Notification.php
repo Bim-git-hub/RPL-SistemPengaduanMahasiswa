@@ -26,4 +26,15 @@ class Notification extends BaseController
 
         return redirect()->back();
     }
+
+    public function markAllRead(): RedirectResponse
+    {
+        model(NotificationModel::class)
+            ->where('user_id', (int) session('userId'))
+            ->where('read_at', null)
+            ->set('read_at', date('Y-m-d H:i:s'))
+            ->update();
+
+        return redirect()->back()->with('message', 'Semua notifikasi ditandai sudah dibaca.');
+    }
 }
