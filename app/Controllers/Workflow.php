@@ -66,6 +66,9 @@ class Workflow extends BaseController
         if ($pengaduan === null) {
             return redirect()->back()->with('error', 'Tiket tidak ditemukan.');
         }
+        if ($this->isTerminal((string) $pengaduan['status'])) {
+            return redirect()->back()->with('error', 'Tiket sudah selesai/ditutup/ditolak; aksi tidak diizinkan.');
+        }
 
         model(PengaduanModel::class)->transition($id, 'Diverifikasi', (string) session('name'), (int) session('userId'), 'admin', null);
         (new Notifier())->notifyReporter($pengaduan, 'status_berubah', 'Tiket diverifikasi', 'Tiket ' . $pengaduan['ticket_number'] . ' diverifikasi dan punya unit penanggung jawab.');
@@ -85,6 +88,9 @@ class Workflow extends BaseController
         $pengaduan = model(PengaduanModel::class)->find($id);
         if ($pengaduan === null) {
             return redirect()->back()->with('error', 'Tiket tidak ditemukan.');
+        }
+        if ($this->isTerminal((string) $pengaduan['status'])) {
+            return redirect()->back()->with('error', 'Tiket sudah selesai/ditutup/ditolak; aksi tidak diizinkan.');
         }
 
         model(PengaduanModel::class)->transition($id, 'Ditolak', (string) session('name'), (int) session('userId'), 'admin', $alasan);
@@ -110,6 +116,9 @@ class Workflow extends BaseController
         if ($pengaduan === null || $unit === null) {
             return redirect()->back()->with('error', 'Tiket/unit tidak ditemukan.');
         }
+        if ($this->isTerminal((string) $pengaduan['status'])) {
+            return redirect()->back()->with('error', 'Tiket sudah selesai/ditutup/ditolak; aksi tidak diizinkan.');
+        }
 
         model(PengaduanModel::class)->update($id, ['unit_id' => $unitId, 'updated_at' => date('Y-m-d H:i:s')]);
         model(PengaduanModel::class)->transition($id, 'Diverifikasi', (string) session('name'), (int) session('userId'), 'admin', $alasan ?: 'Pengalihan unit');
@@ -129,8 +138,14 @@ class Workflow extends BaseController
         }
 
         $pengaduan = model(PengaduanModel::class)->find($id);
-        if ($pengaduan === null || ! $this->canHandle($pengaduan)) {
-            return redirect()->back()->with('error', 'Tiket tidak ditemukan / akses ditolak.');
+        if ($pengaduan === null) {
+            return redirect()->back()->with('error', 'Tiket tidak ditemukan.');
+        }
+        if ($this->isTerminal((string) $pengaduan['status'])) {
+            return redirect()->back()->with('error', 'Tiket sudah selesai/ditutup/ditolak; aksi tidak diizinkan.');
+        }
+        if (! $this->canHandle($pengaduan)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
         }
 
         $jenis = $this->request->getPost('jenis') === 'catatan_internal' ? 'catatan_internal' : 'publik';
@@ -167,8 +182,14 @@ class Workflow extends BaseController
         }
 
         $pengaduan = model(PengaduanModel::class)->find($id);
-        if ($pengaduan === null || ! $this->canHandle($pengaduan)) {
-            return redirect()->back()->with('error', 'Tiket tidak ditemukan / akses ditolak.');
+        if ($pengaduan === null) {
+            return redirect()->back()->with('error', 'Tiket tidak ditemukan.');
+        }
+        if ($this->isTerminal((string) $pengaduan['status'])) {
+            return redirect()->back()->with('error', 'Tiket sudah selesai/ditutup/ditolak; aksi tidak diizinkan.');
+        }
+        if (! $this->canHandle($pengaduan)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
         }
 
         $pengaduanModel = model(PengaduanModel::class);
@@ -195,8 +216,14 @@ class Workflow extends BaseController
     public function selesai(int $id): RedirectResponse
     {
         $pengaduan = model(PengaduanModel::class)->find($id);
-        if ($pengaduan === null || ! $this->canHandle($pengaduan)) {
-            return redirect()->back()->with('error', 'Tiket tidak ditemukan / akses ditolak.');
+        if ($pengaduan === null) {
+            return redirect()->back()->with('error', 'Tiket tidak ditemukan.');
+        }
+        if ($this->isTerminal((string) $pengaduan['status'])) {
+            return redirect()->back()->with('error', 'Tiket sudah selesai/ditutup/ditolak; aksi tidak diizinkan.');
+        }
+        if (! $this->canHandle($pengaduan)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
         }
 
         model(PengaduanModel::class)->transition($id, 'Selesai', (string) session('name'), (int) session('userId'), (string) session('role'), null);
@@ -232,6 +259,10 @@ class Workflow extends BaseController
 
     private function canHandle(array $pengaduan): bool
     {
+        if ($this->isTerminal((string) ($pengaduan['status'] ?? ''))) {
+            return false;
+        }
+
         $role = (string) session('role', '');
 
         // PRD F-15: Satgas hanya kasus sensitif; petugas hanya unit sendiri; admin pemilah.
@@ -259,6 +290,11 @@ class Workflow extends BaseController
         }
 
         return false;
+    }
+
+    private function isTerminal(string $status): bool
+    {
+        return in_array($status, ['Selesai', 'Ditutup', 'Ditolak'], true);
     }
 
     /**

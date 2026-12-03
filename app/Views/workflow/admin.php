@@ -37,28 +37,32 @@
                         <td><?= esc($row['kategori_name'] ?? '-') ?></td>
                         <td><?= (int) $row['unit_id'] ?: '-' ?></td>
                         <td>
-                            <div class="table-actions">
-                                <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/verifikasi">
-                                    <?= csrf_field() ?>
-                                    <button class="btn btn--sm btn--primary" type="submit">Verifikasi</button>
-                                </form>
-                                <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/tolak">
-                                    <?= csrf_field() ?>
-                                    <input name="alasan" required placeholder="Alasan wajib">
-                                    <button class="btn btn--sm btn--danger" type="submit">Tolak</button>
-                                </form>
-                                <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/pengalihan">
-                                    <?= csrf_field() ?>
-                                    <select name="unit_id">
-                                        <option value="">Pilih unit</option>
-                                        <?php foreach ($unit as $u): ?>
-                                            <option value="<?= (int) $u['id'] ?>"><?= esc($u['name']) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <input name="alasan" placeholder="Alasan">
-                                    <button class="btn btn--sm btn--ghost" type="submit">Alihkan</button>
-                                </form>
-                            </div>
+                            <?php if (in_array($row['status'], ['Selesai', 'Ditutup', 'Ditolak'], true)): ?>
+                                <span class="muted small">Status terminal — tidak ada aksi.</span>
+                            <?php else: ?>
+                                <div class="table-actions">
+                                    <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/verifikasi">
+                                        <?= csrf_field() ?>
+                                        <button class="btn btn--sm btn--primary" type="submit">Verifikasi</button>
+                                    </form>
+                                    <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/tolak">
+                                        <?= csrf_field() ?>
+                                        <input name="alasan" required placeholder="Alasan wajib">
+                                        <button class="btn btn--sm btn--danger" type="submit">Tolak</button>
+                                    </form>
+                                    <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/pengalihan">
+                                        <?= csrf_field() ?>
+                                        <select name="unit_id">
+                                            <option value="">Pilih unit</option>
+                                            <?php foreach ($unit as $u): ?>
+                                                <option value="<?= (int) $u['id'] ?>"><?= esc($u['name']) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <input name="alasan" placeholder="Alasan">
+                                        <button class="btn btn--sm btn--ghost" type="submit">Alihkan</button>
+                                    </form>
+                                </div>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

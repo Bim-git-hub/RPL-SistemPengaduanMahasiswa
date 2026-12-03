@@ -61,7 +61,7 @@
                                         <span class="ticket__title"><?= esc($file['original_name']) ?></span>
                                         <span class="ticket__meta"><?= esc($file['mime_type']) ?> · <?= (int) $file['size'] ?> byte</span>
                                     </span>
-                                    <span class="badge" data-status="Selesai">Terenkripsi</span>
+                                    <a class="btn btn--ghost btn--sm" href="/pengaduan/lampiran/<?= (int) $file['id'] ?>">Unduh</a>
                                 </div>
                             </li>
                         <?php endforeach; ?>

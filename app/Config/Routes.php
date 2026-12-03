@@ -21,10 +21,12 @@ $routes->get('/pengaduan/cek', 'Pengaduan::cek');
 $routes->post('/pengaduan/cek', 'Pengaduan::checkAnonymous');
 $routes->post('/pengaduan/cek/balas', 'Pengaduan::anonymousReply'); // F-05 anonim + kode akses
 $routes->post('/pengaduan/cek/nilai', 'Pengaduan::anonymousRate'); // F-10 anonim + kode akses
+$routes->post('/pengaduan/cek/lampiran/(:num)', 'Pengaduan::downloadLampiranAnon/$1'); // lampiran anonim + kode akses
 
 // F-04/F-05 pelapor.
 $routes->get('/pengaduan/saya', 'Pengaduan::saya', ['filter' => ['auth', 'role:mahasiswa']]);
 $routes->get('/pengaduan/tiket/(:num)', 'Pengaduan::show/$1', ['filter' => 'auth']);
+$routes->get('/pengaduan/lampiran/(:num)', 'Pengaduan::downloadLampiran/$1', ['filter' => 'auth']);
 $routes->post('/pengaduan/tiket/(:num)/balas', 'Pengaduan::reply/$1', ['filter' => ['auth', 'role:mahasiswa']]);
 $routes->post('/pengaduan/tiket/(:num)/nilai', 'Pengaduan::rate/$1', ['filter' => ['auth', 'role:mahasiswa']]);
 

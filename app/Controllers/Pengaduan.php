@@ -11,6 +11,7 @@ use App\Models\TanggapanModel;
 use App\Models\UnitModel;
 use App\Libraries\Notifier;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\HTTP\UploadedFile;
 
 class Pengaduan extends BaseController
@@ -139,6 +140,8 @@ class Pengaduan extends BaseController
             'pengaduan' => session()->getFlashdata('pengaduan'),
             'riwayat' => session()->getFlashdata('riwayat') ?? [],
             'tanggapan' => session()->getFlashdata('tanggapan') ?? [],
+            'lampiran' => session()->getFlashdata('lampiran') ?? [],
+            'accessCode' => session()->getFlashdata('accessCode'),
         ]);
     }
 
@@ -173,7 +176,12 @@ class Pengaduan extends BaseController
 
         $pengaduanId = (int) $pengaduan['id'];
 
-        return redirect()->to('/pengaduan/cek')->with('pengaduan', $pengaduan)->with('riwayat', model(RiwayatStatusModel::class)->where('pengaduan_id', $pengaduanId)->orderBy('waktu', 'ASC')->findAll())->with('tanggapan', model(TanggapanModel::class)->where('pengaduan_id', $pengaduanId)->where('jenis', 'publik')->orderBy('waktu', 'ASC')->findAll());
+        return redirect()->to('/pengaduan/cek')
+            ->with('pengaduan', $pengaduan)
+            ->with('riwayat', model(RiwayatStatusModel::class)->where('pengaduan_id', $pengaduanId)->orderBy('waktu', 'ASC')->findAll())
+            ->with('tanggapan', model(TanggapanModel::class)->where('pengaduan_id', $pengaduanId)->where('jenis', 'publik')->orderBy('waktu', 'ASC')->findAll())
+            ->with('lampiran', model(LampiranModel::class)->where('pengaduan_id', $pengaduanId)->orderBy('created_at', 'ASC')->findAll())
+            ->with('accessCode', $accessCode);
     }
 
     // F-04 PRD §3 + §6: tiket sendiri, filter status, timeline. `role:mahasiswa`.
@@ -409,6 +417,93 @@ class Pengaduan extends BaseController
         return redirect()->to('/pengaduan/cek')->with('message', 'Balasan dikirim; status Diproses.');
     }
 
+    public function downloadLampiran(int $id): ResponseInterface
+    {
+        $lampiran = model(LampiranModel::class)->find($id);
+        if ($lampiran === null) {
+            return $this->response->setStatusCode(404)->setBody('Lampiran tidak ditemukan.');
+        }
+
+        $pengaduan = model(PengaduanModel::class)->find((int) $lampiran['pengaduan_id']);
+        if ($pengaduan === null || ! $this->canView($pengaduan)) {
+            return $this->response->setStatusCode(403)->setBody('Akses ditolak.');
+        }
+
+        model(AuditLogModel::class)->record('lampiran_downloaded', 'lampiran', (string) $id, (int) session('userId'), $this->request->getIPAddress());
+
+        return $this->serveLampiran($lampiran);
+    }
+
+    public function downloadLampiranAnon(int $id): ResponseInterface|RedirectResponse
+    {
+        $rules = ['ticket_number' => 'required|max_length[32]', 'access_code' => 'required|max_length[64]'];
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $lampiran = model(LampiranModel::class)->find($id);
+        if ($lampiran === null) {
+            return redirect()->back()->withInput()->with('error', 'Lampiran tidak ditemukan.');
+        }
+
+        $ticketNumber = trim((string) $this->request->getPost('ticket_number'));
+        $accessCode = trim((string) $this->request->getPost('access_code'));
+        $pengaduan = model(PengaduanModel::class)->findByTicketNumber($ticketNumber);
+
+        if (
+            $pengaduan === null
+            || (int) $pengaduan['id'] !== (int) $lampiran['pengaduan_id']
+            || (int) $pengaduan['anonim'] !== 1
+            || $pengaduan['access_code_hash'] === null
+            || ! hash_equals((string) $pengaduan['access_code_hash'], hash('sha256', $accessCode))
+        ) {
+            return redirect()->back()->withInput()->with('error', 'Tiket/kode akses salah.');
+        }
+
+        model(AuditLogModel::class)->record('lampiran_downloaded', 'lampiran', (string) $id, null, $this->request->getIPAddress());
+
+        return $this->serveLampiran($lampiran);
+    }
+
+    private function serveLampiran(array $lampiran): ResponseInterface
+    {
+        $base = realpath(WRITEPATH . 'uploads/pengaduan');
+        $stored = basename((string) ($lampiran['storage_path'] ?? ''));
+        if ($base === false || $stored === '' || ! str_ends_with($stored, '.enc')) {
+            return $this->response->setStatusCode(404)->setBody('Lampiran tidak ditemukan.');
+        }
+
+        $path = realpath($base . DIRECTORY_SEPARATOR . $stored);
+        if ($path === false || strpos($path, $base) !== 0 || ! is_file($path)) {
+            return $this->response->setStatusCode(404)->setBody('Lampiran tidak ditemukan.');
+        }
+
+        $encrypted = file_get_contents($path);
+        if ($encrypted === false) {
+            return $this->response->setStatusCode(500)->setBody('Gagal membaca lampiran.');
+        }
+
+        try {
+            $bytes = (int) ($lampiran['is_encrypted'] ?? 0) === 1
+                ? service('encrypter')->decrypt($encrypted)
+                : $encrypted;
+        } catch (\Throwable $e) {
+            log_message('error', 'Lampiran decrypt gagal: {id}', ['id' => $lampiran['id'] ?? null]);
+
+            return $this->response->setStatusCode(500)->setBody('Gagal membuka lampiran.');
+        }
+
+        $name = (string) ($lampiran['original_name'] ?? 'lampiran');
+        $name = preg_replace('/[\r\n"\\\\;]/', '_', $name) ?: 'lampiran';
+        $mime = (string) ($lampiran['mime_type'] ?? 'application/octet-stream');
+
+        return $this->response
+            ->setHeader('Content-Type', $mime)
+            ->setHeader('Content-Disposition', 'attachment; filename="' . addslashes($name) . '"; filename*=UTF-8\'\'' . rawurlencode($name))
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setBody($bytes);
+    }
+
     /**
      * @return list<UploadedFile>
      */
@@ -538,6 +633,10 @@ class Pengaduan extends BaseController
      */
     private function canHandleTicket(array $pengaduan, string $role): bool
     {
+        if (in_array((string) ($pengaduan['status'] ?? ''), ['Selesai', 'Ditutup', 'Ditolak'], true)) {
+            return false;
+        }
+
         $kategori = model(KategoriModel::class)->find((int) $pengaduan['kategori_id']);
         $sensitif = ($kategori['sensitivity'] ?? 'normal') === 'sensitif';
 

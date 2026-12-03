@@ -71,6 +71,35 @@
                     </div>
                 <?php endif; ?>
             </section>
+
+            <section class="card">
+                <div class="card__head">
+                    <h2>Lampiran</h2>
+                    <span class="card__hint"><?= count($lampiran ?? []) ?> file</span>
+                </div>
+                <?php if (($lampiran ?? []) === []): ?>
+                    <p class="muted small" style="margin:0">Tidak ada lampiran.</p>
+                <?php else: ?>
+                    <ul class="ticket-list">
+                        <?php foreach ($lampiran as $file): ?>
+                            <li>
+                                <div class="ticket">
+                                    <span class="ticket__main">
+                                        <span class="ticket__title"><?= esc($file['original_name']) ?></span>
+                                        <span class="ticket__meta"><?= esc($file['mime_type']) ?> · <?= (int) $file['size'] ?> byte</span>
+                                    </span>
+                                    <form method="post" action="/pengaduan/cek/lampiran/<?= (int) $file['id'] ?>" style="margin:0">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="ticket_number" value="<?= esc($pengaduan['ticket_number']) ?>">
+                                        <input type="hidden" name="access_code" value="<?= esc($accessCode ?? '') ?>">
+                                        <button class="btn btn--ghost btn--sm" type="submit">Unduh</button>
+                                    </form>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
         </div>
 
         <aside class="stack">
