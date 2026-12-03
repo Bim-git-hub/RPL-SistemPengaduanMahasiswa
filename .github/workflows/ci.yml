@@ -1,0 +1,62 @@
+name: CI
+
+# Komit 1: pipeline tes + migrasi. Tidak menyentuh produksi.
+on:
+  push:
+    branches: [ main, 'feat/**', 'fix/**', 'release/**' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }} - test + migrate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.3' ]
+        # PRD membutuhkan ketersediaan; tambah versi PHP bila diperlukan.
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, mbstring, sqlite3, pdo_sqlite, mysqli, pdo_mysql, json, curl, openssl
+          coverage: none
+
+      - name: Konfigurasi environment (SQLite untuk CI)
+        run: |
+          cp env .env
+          cat >> .env <<'EOF'
+          CI_ENVIRONMENT = development
+          database.default.DBDriver = SQLite3
+          database.default.database = db.sqlite
+          database.default.DBPrefix =
+          EOF
+          touch writable/db.sqlite
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Cek gaya kode (opsional, tidak blokir bila tool tidak ada)
+        run: |
+          if [ -x vendor/bin/php-cs-fixer ]; then vendor/bin/php-cs-fixer fix --dry-run --diff; else echo "php-cs-fixer tidak terpasang, dilewati"; fi
+        continue-on-error: true
+
+      - name: Jalankan migrasi
+        run: php spark migrate --all
+
+      - name: Jalankan test
+        run: composer test

@@ -1,0 +1,58 @@
+name: CD
+
+# Komit 1: skeleton CD. Target deploy masih Pertanyaan Terbuka PRD §7.
+# Tidak berisi secret. Aktifkan job `deploy` setelah target + secrets diisi di GitHub.
+# CD hanya berjalan bila CI (workflow CI) hijau via `needs` + `workflow_run`, atau gunakan required status checks di branch protection.
+
+on:
+  workflow_run:
+    workflows: [ "CI" ]
+    types: [ completed ]
+    branches: [ main ]
+  push:
+    tags: [ 'v*.*.*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Pastikan CI hijau
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: Cekout
+        uses: actions/checkout@v4
+      - name: Info
+        run: |
+          echo "CI selesai sukses. Tag/ref: ${{ github.ref }}"
+          echo "Skeleton CD. Isi langkah deploy sesuai target."
+
+  # deploy:
+  #   name: Deploy production
+  #   needs: gate
+  #   runs-on: ubuntu-latest
+  #   environment: production
+  #   if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Setup PHP
+  #       uses: shivammathur/setup-php@v2
+  #       with: { php-version: '8.3', extensions: intl,mbstring,sqlite3,pdo_sqlite,mysqli }
+  #     - name: Build
+  #       run: composer install --no-interaction --no-progress --prefer-dist --no-dev
+  #     - name: Migrasi DB (jangan otomatis pada data sensitif; jalankan setelah backup)
+  #       run: php spark migrate --all
+  #       env:
+  #         CI_ENVIRONMENT: production
+  #         database.default.DBDriver: ${{ secrets.DB_DRIVER }}
+  #         database.default.hostname: ${{ secrets.DB_HOST }}
+  #         database.default.database: ${{ secrets.DB_NAME }}
+  #         database.default.username: ${{ secrets.DB_USER }}
+  #         database.default.password: ${{ secrets.DB_PASS }}
+  #         encryption.key: ${{ secrets.ENCRYPTION_KEY }}
+  #     - name: Rsync ke server  (contoh; ganti sesuai target)
+  #       run: rsync -az --exclude='.git' --exclude='writable' ./ ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}
+  #       env: { SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }} }
