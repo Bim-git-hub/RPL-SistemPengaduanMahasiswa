@@ -12,7 +12,7 @@ use App\Models\UnitModel;
 use App\Libraries\Notifier;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
-use CodeIgniter\HTTP\UploadedFile;
+use CodeIgniter\HTTP\Files\UploadedFile;
 
 class Pengaduan extends BaseController
 {
