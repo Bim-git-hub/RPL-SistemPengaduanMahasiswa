@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="t d">
+  <title id="t">SIRENA — Sistem Pengaduan Mahasiswa</title>
+  <desc id="d">Banner bertema Neon Brutalism: ikon sirene, tulisan SIRENA, dan tiga label fitur: anonim, terenkripsi, SLA otomatis.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#252534" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c8ff3d"/>
+      <stop offset="1" stop-color="#46f0ff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- latar + grid -->
+  <rect width="1200" height="300" fill="#07070b"/>
+  <rect width="1200" height="300" fill="url(#grid)" opacity="0.6"/>
+
+  <!-- bingkai brutalist dengan bayangan offset -->
+  <rect x="22" y="22" width="1166" height="266" fill="none" stroke="#ff4fd8" stroke-width="4"/>
+  <rect x="12" y="12" width="1166" height="266" fill="#07070b" fill-opacity="0.55" stroke="#c8ff3d" stroke-width="4"/>
+
+  <!-- ikon sirene -->
+  <g transform="translate(132 150)">
+    <g stroke="#46f0ff" stroke-width="6" stroke-linecap="round">
+      <line x1="-90" y1="-26" x2="-108" y2="-37"/>
+      <line x1="-62" y1="-62" x2="-78" y2="-86"/>
+      <line x1="0" y1="-76" x2="0" y2="-104"/>
+      <line x1="62" y1="-62" x2="78" y2="-86"/>
+      <line x1="90" y1="-26" x2="108" y2="-37"/>
+    </g>
+    <path d="M-60 40 V4 a60 60 0 0 1 120 0 V40 Z" fill="#c8ff3d" stroke="#07070b" stroke-width="4"/>
+    <path d="M-36 4 a36 36 0 0 1 28 -35" fill="none" stroke="#ff4fd8" stroke-width="8" stroke-linecap="round"/>
+    <rect x="-80" y="40" width="160" height="26" fill="#101017" stroke="#c8ff3d" stroke-width="4"/>
+    <rect x="-56" y="52" width="112" height="6" fill="#c8ff3d"/>
+  </g>
+
+  <!-- judul -->
+  <g font-family="'Space Grotesk','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="900" letter-spacing="4">
+    <text x="262" y="176" font-size="124" fill="#ff4fd8">SIRENA</text>
+    <text x="256" y="170" font-size="124" fill="#c8ff3d">SIRENA</text>
+  </g>
+  <text x="258" y="214" font-family="'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace" font-size="24" font-weight="700" letter-spacing="6" fill="#f4f5fa">SISTEM PENGADUAN MAHASISWA</text>
+
+  <!-- label fitur -->
+  <g font-family="'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" font-weight="700" letter-spacing="2">
+    <rect x="258" y="234" width="118" height="30" fill="rgba(200,255,61,0.12)" stroke="#c8ff3d" stroke-width="2"/>
+    <text x="317" y="254" text-anchor="middle" fill="#c8ff3d">ANONIM</text>
+    <rect x="390" y="234" width="170" height="30" fill="rgba(70,240,255,0.12)" stroke="#46f0ff" stroke-width="2"/>
+    <text x="475" y="254" text-anchor="middle" fill="#46f0ff">TERENKRIPSI</text>
+    <rect x="574" y="234" width="170" height="30" fill="rgba(255,79,216,0.12)" stroke="#ff4fd8" stroke-width="2"/>
+    <text x="659" y="254" text-anchor="middle" fill="#ff4fd8">SLA OTOMATIS</text>
+  </g>
+
+  <!-- gelombang sinyal di kanan -->
+  <g transform="translate(1030 150)" fill="none" stroke="url(#glow)" stroke-width="5">
+    <circle r="28" opacity="1"/>
+    <circle r="60" opacity="0.75"/>
+    <circle r="92" opacity="0.5"/>
+    <circle r="124" opacity="0.28"/>
+  </g>
+  <circle cx="1030" cy="150" r="10" fill="#c8ff3d"/>
+</svg>
