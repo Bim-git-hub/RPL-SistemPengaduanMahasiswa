@@ -13,7 +13,7 @@ Kata sandi semua akun: `demo12345`, kecuali `DEMO_PASSWORD` diset. `password_has
 
 | Peran (`roles.slug`) | Email | NIM/NIP | Unit | Prodi |
 | --- | --- | --- | --- | --- |
-| `mahasiswa` | `demo.mahasiswa@kampus.ac.id` | `DEMO-MAHASISWA` | - | Teknik Informatika |
+| `mahasiswa` | `demo.mahasiswa@kampus.ac.id` | `DEMO-MAHASISWA` | - | Sistem Informasi |
 | `petugas` | `demo.petugas@kampus.ac.id` | `DEMO-PETUGAS` | Akademik | - |
 | `admin` | `demo.admin@kampus.ac.id` | `DEMO-ADMIN` | Admin | - |
 | `pimpinan` | `demo.pimpinan@kampus.ac.id` | `DEMO-PIMPINAN` | - | - |

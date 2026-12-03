@@ -26,21 +26,37 @@ class Workflow extends BaseController
 
     public function petugas(): string
     {
-        return view('workflow/petugas', [
-            'pengaduan' => $this->unitQuery((string) session('role', 'petugas'))->orderBy('pengaduan.created_at', 'DESC')->findAll(200),
-        ]);
+        $rows = $this->inboxRows($this->unitQuery((string) session('role', 'petugas')));
+
+        return view('workflow/petugas', ['pengaduan' => $rows, 'area' => 'Petugas']);
     }
 
     public function satgas(): string
     {
-        $rows = model(PengaduanModel::class)
+        $query = model(PengaduanModel::class)
             ->select('pengaduan.*')
             ->join('kategori', 'kategori.id = pengaduan.kategori_id')
-            ->where('kategori.sensitivity', 'sensitif') // F-15 PRD: hanya tiket kategori sensitif yang dirujuk
+            ->where('kategori.sensitivity', 'sensitif'); // F-15 PRD: hanya tiket kategori sensitif yang dirujuk
+
+        return view('workflow/petugas', ['pengaduan' => $this->inboxRows($query), 'area' => 'Satgas']);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function inboxRows(object $query): array
+    {
+        $rows = $query
+            ->select('pengaduan.*, kategori.name as kategori_name, kategori.sensitivity as kategori_sensitivity, units.name as unit_name')
+            ->select('(SELECT COUNT(*) FROM lampiran WHERE lampiran.pengaduan_id = pengaduan.id) as lampiran_count', false)
+            ->select('(SELECT COUNT(*) FROM tanggapan WHERE tanggapan.pengaduan_id = pengaduan.id AND tanggapan.jenis = "publik") as tanggapan_count', false)
+            ->join('units', 'units.id = pengaduan.unit_id', 'left')
             ->orderBy('pengaduan.created_at', 'DESC')
             ->findAll(200);
 
-        return view('workflow/petugas', ['pengaduan' => $rows, 'area' => 'Satgas']);
+        $pengaduanModel = model(PengaduanModel::class);
+
+        return array_map(static fn (array $row): array => $pengaduanModel->decryptUraian($row), $rows);
     }
 
     // F-06 Admin verifikasi. `role:admin`.

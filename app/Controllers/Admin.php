@@ -96,7 +96,11 @@ class Admin extends BaseController
     public function pengguna(): string
     {
         return view('admin/pengguna', [
-            'pengguna' => model(UserModel::class)->orderBy('email', 'ASC')->findAll(500),
+            'pengguna' => model(UserModel::class)
+                ->select('users.*, roles.name as role_name')
+                ->join('roles', 'roles.id = users.role_id', 'left')
+                ->orderBy('users.email', 'ASC')
+                ->findAll(500),
             'roles' => model(RoleModel::class)->orderBy('name', 'ASC')->findAll(),
         ]);
     }

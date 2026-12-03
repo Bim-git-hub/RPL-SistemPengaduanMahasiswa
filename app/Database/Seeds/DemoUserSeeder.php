@@ -13,7 +13,7 @@ final class DemoUserSeeder extends Seeder
         $password = password_hash((string) env('DEMO_PASSWORD', 'demo12345'), PASSWORD_DEFAULT);
 
         $accounts = [
-            ['role' => 'mahasiswa', 'email' => 'demo.mahasiswa@kampus.ac.id', 'name' => 'Demo Mahasiswa', 'nim_nip' => 'DEMO-MAHASISWA', 'unit' => null, 'prodi' => 'Teknik Informatika'],
+            ['role' => 'mahasiswa', 'email' => 'demo.mahasiswa@kampus.ac.id', 'name' => 'Demo Mahasiswa', 'nim_nip' => 'DEMO-MAHASISWA', 'unit' => null, 'prodi' => 'Sistem Informasi'],
             ['role' => 'petugas',   'email' => 'demo.petugas@kampus.ac.id',   'name' => 'Demo Petugas Unit', 'nim_nip' => 'DEMO-PETUGAS',   'unit' => 'Akademik', 'prodi' => null],
             ['role' => 'admin',     'email' => 'demo.admin@kampus.ac.id',     'name' => 'Demo Admin', 'nim_nip' => 'DEMO-ADMIN',     'unit' => 'Admin', 'prodi' => null],
             ['role' => 'pimpinan',  'email' => 'demo.pimpinan@kampus.ac.id',  'name' => 'Demo Pimpinan', 'nim_nip' => 'DEMO-PIMPINAN',  'unit' => null, 'prodi' => null],

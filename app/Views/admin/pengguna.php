@@ -20,7 +20,7 @@
         <div class="table-wrap">
             <table class="table">
                 <thead>
-                    <tr><th>Email</th><th>Nama</th><th>Status</th></tr>
+                    <tr><th>Email</th><th>Nama</th><th>Peran</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($pengguna as $p): ?>
@@ -28,8 +28,9 @@
                         <td class="mono small"><?= esc($p['email']) ?></td>
                         <td>
                             <?= esc($p['name']) ?>
-                            <span class="muted small" style="display:block"><?= esc($p['unit'] ?? '-') ?></span>
+                            <span class="cell-meta muted small"><?= esc($p['unit'] ?? ($p['prodi'] ?? '-')) ?></span>
                         </td>
+                        <td><?= esc($p['role_name'] ?? '-') ?></td>
                         <td>
                             <span class="badge" data-status="<?= (int) $p['status_active'] ? 'Selesai' : 'Ditolak' ?>">
                                 <?= (int) $p['status_active'] ? 'Aktif' : 'Nonaktif' ?>

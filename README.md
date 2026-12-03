@@ -7,10 +7,11 @@ Kanal pengaduan mahasiswa berbasis **CodeIgniter 4**. Tiket bisa dibuat anonim, 
 - Login email kampus + RBAC (`mahasiswa`, `petugas`, `admin`, `pimpinan`, `satgas`), audit log, pembatasan percobaan login.
 - Pengaduan dengan lampiran, enkripsi uraian/lampiran, dan mode anonim (nomor tiket + kode akses sekali tampil).
 - Workflow verifikasi, pengalihan unit, tanggapan publik/internal, permintaan info, selesai, tolak.
+- Petugas/Satgas melihat judul, uraian, kategori, lampiran, dan percakapan tiket di inbox/detail sebelum menindaklanjuti.
 - SLA per kategori, pengingat, eskalasi, auto-close, dan pemindaian terjadwal.
 - Penilaian pelapor, reopen maksimal satu kali.
 - Dashboard pimpinan agregat + ekspor CSV.
-- Admin kategori/SLA, unit, dan pengguna.
+- Admin kategori/SLA, unit, dan pengguna dengan tata letak tabel/form responsif.
 - UI **Neon Brutalism** responsif: CSS token, Space Grotesk + JetBrains Mono, aset SVG buatan sendiri, animasi ringan berbasis transform/opacity.
 
 ## Akun Demo
@@ -19,7 +20,7 @@ Semua akun memakai kata sandi default **`demo12345`** (kecuali `DEMO_PASSWORD` d
 
 | Peran | Email | Kata sandi | NIM/NIP | Unit | Prodi |
 | --- | --- | --- | --- | --- | --- |
-| Mahasiswa | `demo.mahasiswa@kampus.ac.id` | `demo12345` | `DEMO-MAHASISWA` | - | Teknik Informatika |
+| Mahasiswa | `demo.mahasiswa@kampus.ac.id` | `demo12345` | `DEMO-MAHASISWA` | - | Sistem Informasi |
 | Petugas | `demo.petugas@kampus.ac.id` | `demo12345` | `DEMO-PETUGAS` | Akademik | - |
 | Admin | `demo.admin@kampus.ac.id` | `demo12345` | `DEMO-ADMIN` | Admin | - |
 | Pimpinan | `demo.pimpinan@kampus.ac.id` | `demo12345` | `DEMO-PIMPINAN` | - | - |

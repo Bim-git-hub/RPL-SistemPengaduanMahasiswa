@@ -808,6 +808,9 @@ input[type="file"]::file-selector-button {
     min-width: 520px;
 }
 
+.table--inbox { min-width: 860px; }
+.table--admin { min-width: 920px; }
+
 .table th {
     position: sticky;
     top: 0;
@@ -829,6 +832,7 @@ input[type="file"]::file-selector-button {
     border-bottom: 1px solid var(--line);
     vertical-align: top;
     color: var(--ink-dim);
+    overflow-wrap: anywhere;
 }
 
 .table tr:last-child td { border-bottom: 0; }
@@ -843,16 +847,35 @@ input[type="file"]::file-selector-button {
     font-family: var(--mono);
     font-weight: 500;
     text-decoration: none;
-    white-space: nowrap;
 }
 
 .table a:hover { color: var(--lime); }
 
+.table td strong { color: var(--ink); }
+
+.cell-meta { display: block; margin-top: 4px; }
+
+.table-excerpt {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.table-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--lime);
+    text-decoration: none;
+}
+
+.table-link:hover { text-decoration: underline; }
+
 .table-actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: 8px;
-    align-items: flex-start;
+    min-width: 280px;
 }
 
 .table-actions form {
@@ -864,12 +887,15 @@ input[type="file"]::file-selector-button {
 
 .table-actions input,
 .table-actions select {
+    flex: 1 1 140px;
+    min-width: 0;
     width: auto;
-    min-width: 120px;
     padding: 7px 9px;
     font-size: 0.8rem;
     border-radius: 8px;
 }
+
+.table-actions .btn { white-space: nowrap; }
 
 /* ---------- Meta grid ---------- */
 

@@ -34,7 +34,7 @@
 
     <div class="split">
         <div class="stack">
-            <section class="card">
+            <section class="card" id="uraian">
                 <div class="card__head">
                     <h2>Uraian</h2>
                     <span class="card__hint">Terenkripsi at rest</span>

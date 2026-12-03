@@ -5,9 +5,9 @@
 <?= $this->section('content') ?>
 <div class="page-head">
     <div>
-        <p class="eyebrow">Petugas · F-07</p>
+        <p class="eyebrow"><?= esc($area ?? 'Petugas') ?> · F-07</p>
         <h1><?= esc($area ?? 'Inbox petugas') ?></h1>
-        <p class="page-head__lede">Antrean tiket unit kamu. Urutkan perhatian pada prioritas tinggi dan SLA yang mendekati tenggat.</p>
+        <p class="page-head__lede">Antrean tiket unit kamu. Baca uraian laporan sebelum menanggapi agar tindakan sesuai masalah.</p>
     </div>
     <a class="btn btn--ghost btn--sm" href="/notifikasi">Notifikasi</a>
 </div>
@@ -25,18 +25,37 @@
         </div>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table">
+            <table class="table table--inbox">
                 <thead>
-                    <tr><th>Tiket</th><th>Status</th><th>Prioritas</th><th>SLA</th><th>Unit</th></tr>
+                    <tr>
+                        <th>Tiket</th>
+                        <th>Laporan</th>
+                        <th>Kategori</th>
+                        <th>Status</th>
+                        <th>Prioritas</th>
+                        <th>SLA</th>
+                    </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($pengaduan as $row): ?>
+                    <?php
+                        $uraian = trim((string) ($row['uraian'] ?? ''));
+                        $ringkas = mb_strlen($uraian) > 160 ? mb_substr($uraian, 0, 160) . '…' : $uraian;
+                    ?>
                     <tr>
-                        <td><a href="/pengaduan/tiket/<?= (int) $row['id'] ?>"><?= esc($row['ticket_number']) ?></a></td>
+                        <td>
+                            <a href="/pengaduan/tiket/<?= (int) $row['id'] ?>#uraian"><?= esc($row['ticket_number']) ?></a>
+                            <span class="cell-meta muted small"><?= (int) ($row['lampiran_count'] ?? 0) ?> lampiran · <?= (int) ($row['tanggapan_count'] ?? 0) ?> tanggapan publik</span>
+                        </td>
+                        <td>
+                            <strong><?= esc($row['judul'] ?: 'Tanpa judul') ?></strong>
+                            <p class="table-excerpt muted small"><?= esc($ringkas !== '' ? $ringkas : '-') ?></p>
+                            <a class="table-link" href="/pengaduan/tiket/<?= (int) $row['id'] ?>#uraian">Buka detail &amp; isi</a>
+                        </td>
+                        <td><?= esc($row['kategori_name'] ?? '-') ?></td>
                         <td><span class="badge" data-status="<?= esc($row['status']) ?>"><?= esc($row['status']) ?></span></td>
                         <td><?= esc($row['prioritas']) ?></td>
-                        <td class="mono small"><?= esc($row['sla_deadline'] ?? '-') ?></td>
-                        <td><?= (int) $row['unit_id'] ?: '-' ?></td>
+                        <td class="mono small nowrap"><?= esc($row['sla_deadline'] ?? '-') ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

@@ -25,7 +25,7 @@
         </div>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table">
+            <table class="table table--admin">
                 <thead>
                     <tr><th>Tiket</th><th>Status</th><th>Kategori</th><th>Unit</th><th>Aksi</th></tr>
                 </thead>

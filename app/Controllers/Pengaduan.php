@@ -224,7 +224,7 @@ class Pengaduan extends BaseController
             'tanggapan' => $tanggapanQuery->findAll(),
             'riwayat' => model(RiwayatStatusModel::class)->where('pengaduan_id', $id)->orderBy('waktu', 'ASC')->findAll(),
             'lampiran' => model(LampiranModel::class)->where('pengaduan_id', $id)->orderBy('created_at', 'ASC')->findAll(),
-            'canHandle' => in_array($role, ['petugas', 'satgas'], true),
+            'canHandle' => $this->canHandleTicket($pengaduan, $role),
             'isOwner' => $isOwner,
             'role' => $role,
         ]);
@@ -520,6 +520,34 @@ class Pengaduan extends BaseController
             return true;
         }
         if ($role === 'petugas' && ! empty($pengaduan['unit_id'])) {
+            $kategori = model(KategoriModel::class)->find((int) $pengaduan['kategori_id']);
+            if (($kategori['sensitivity'] ?? 'normal') === 'sensitif') {
+                return false; // F-15: sensitif hanya Satgas
+            }
+            $user = model(\App\Models\UserModel::class)->findById((int) session('userId'));
+            $unit = model(UnitModel::class)->find((int) $pengaduan['unit_id']);
+
+            return ($user['unit'] ?? null) !== null && ($user['unit'] ?? null) === ($unit['name'] ?? null);
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, mixed> $pengaduan
+     */
+    private function canHandleTicket(array $pengaduan, string $role): bool
+    {
+        $kategori = model(KategoriModel::class)->find((int) $pengaduan['kategori_id']);
+        $sensitif = ($kategori['sensitivity'] ?? 'normal') === 'sensitif';
+
+        if ($role === 'satgas') {
+            return $sensitif;
+        }
+        if ($role === 'petugas') {
+            if ($sensitif || empty($pengaduan['unit_id'])) {
+                return false;
+            }
             $user = model(\App\Models\UserModel::class)->findById((int) session('userId'));
             $unit = model(UnitModel::class)->find((int) $pengaduan['unit_id']);
 
