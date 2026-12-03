@@ -28,7 +28,7 @@ $pageTitle = trim($this->renderSection('title'));
 
         <svg class="auth__art" viewBox="0 0 480 420" fill="none" role="img" aria-label="Ilustrasi kanal pengaduan yang terpantau">
             <g stroke="#c8ff3d" opacity=".55">
-                <circle cx="240" cy="210" r="150" stroke-dasharray="2 10"/>
+                <circle cx="240" cy="210" r="150" stroke-dasharray="2 10" class="orbit-spin"/>
                 <circle cx="240" cy="210" r="110" opacity=".5"/>
                 <path d="M240 46v328M76 210h328" opacity=".18"/>
             </g>
@@ -72,5 +72,6 @@ $pageTitle = trim($this->renderSection('title'));
         </div>
     </main>
 </div>
+<script defer src="<?= base_url('assets/js/ui.js') ?>"></script>
 </body>
 </html>

@@ -46,5 +46,6 @@ $loggedIn = session('userId') !== null;
         <span>Kanal resmi kampus · <?= date('Y') ?></span>
     </footer>
 </div>
+<script defer src="<?= base_url('assets/js/ui.js') ?>"></script>
 </body>
 </html>

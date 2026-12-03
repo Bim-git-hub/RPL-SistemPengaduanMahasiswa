@@ -122,5 +122,6 @@ $pageTitle = trim($this->renderSection('title'));
         </footer>
     </div>
 </div>
+<script defer src="<?= base_url('assets/js/ui.js') ?>"></script>
 </body>
 </html>

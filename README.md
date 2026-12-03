@@ -1,69 +1,75 @@
-# CodeIgniter 4 Application Starter
+# SIRENA — Sistem Pengaduan Mahasiswa
 
-## What is CodeIgniter?
+Kanal pengaduan mahasiswa berbasis **CodeIgniter 4**. Tiket bisa dibuat anonim, dipantau SLA-nya, ditangani per unit, dirujuk ke Satgas untuk kategori sensitif, dan dilaporkan agregat ke pimpinan tanpa membuka identitas pelapor.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+## Fitur
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+- Login email kampus + RBAC (`mahasiswa`, `petugas`, `admin`, `pimpinan`, `satgas`), audit log, pembatasan percobaan login.
+- Pengaduan dengan lampiran, enkripsi uraian/lampiran, dan mode anonim (nomor tiket + kode akses sekali tampil).
+- Workflow verifikasi, pengalihan unit, tanggapan publik/internal, permintaan info, selesai, tolak.
+- SLA per kategori, pengingat, eskalasi, auto-close, dan pemindaian terjadwal.
+- Penilaian pelapor, reopen maksimal satu kali.
+- Dashboard pimpinan agregat + ekspor CSV.
+- Admin kategori/SLA, unit, dan pengguna.
+- UI **Neon Brutalism** responsif: CSS token, Space Grotesk + JetBrains Mono, aset SVG buatan sendiri, animasi ringan berbasis transform/opacity.
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+## Akun Demo
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+Semua akun memakai kata sandi default **`demo12345`** (kecuali `DEMO_PASSWORD` diubah saat seeding). Hanya untuk lokal/staging — **jangan dipakai di produksi**.
 
-## Installation & updates
+| Peran | Email | Kata sandi | NIM/NIP | Unit | Prodi |
+| --- | --- | --- | --- | --- | --- |
+| Mahasiswa | `demo.mahasiswa@kampus.ac.id` | `demo12345` | `DEMO-MAHASISWA` | - | Teknik Informatika |
+| Petugas | `demo.petugas@kampus.ac.id` | `demo12345` | `DEMO-PETUGAS` | Akademik | - |
+| Admin | `demo.admin@kampus.ac.id` | `demo12345` | `DEMO-ADMIN` | Admin | - |
+| Pimpinan | `demo.pimpinan@kampus.ac.id` | `demo12345` | `DEMO-PIMPINAN` | - | - |
+| Satgas | `demo.satgas@kampus.ac.id` | `demo12345` | `DEMO-SATGAS` | Satgas | - |
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+Ringkasan akses: `/pengaduan/buat` dan `/pengaduan/saya` untuk mahasiswa; `/petugas/pengaduan` untuk petugas; `/admin` untuk admin; `/pimpinan` untuk pimpinan; `/satgas/pengaduan` untuk satgas. `/pengaduan/cek` bisa diakses tanpa login dengan nomor tiket + kode akses.
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+## Menjalankan
 
-## Setup
+```bash
+composer install
+cp .env.example .env          # PowerShell: Copy-Item .env.example .env
+php spark key:generate
+php spark migrate --all
+php spark db:seed DemoUserSeeder
+php spark serve
+```
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+Buka `http://localhost:8080`. Development memakai SQLite `writable/db.sqlite`; produksi bisa MySQL/PostgreSQL.
 
-## Important Change with index.php
+## Testing
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+```bash
+composer test                 # phpunit --no-coverage
+php spark migrate --all
+php spark sla:scan
+```
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+Status terakhir: **25 tests, 81 assertions, OK**.
 
-**Please** read the user guide for a better explanation of how CI4 works!
+## Struktur Penting
 
-## Repository Management
+- `app/Controllers/` — auth, pengaduan, workflow, dashboard, admin, notifikasi.
+- `app/Views/layouts/` — shell aplikasi, auth, publik.
+- `public/assets/css/neon.css` — design system UI.
+- `public/assets/js/ui.js` — reveal saat scroll + parallax ringan.
+- `docs/` — PRD, DevOps, risk register, bug report, akun demo, desain UI.
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+## Dokumen
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+- `docs/PRD Sistem Pengaduan Mahasiswa.md`
+- `docs/devops.md`
+- `docs/risk-management.md`
+- `docs/bug-report.md`
+- `docs/demo-users.md`
+- `docs/ui-design.md`
 
-## Server Requirements
+## Keamanan
 
-PHP version 8.2 or higher is required, with the following extensions installed:
-
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
-
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
-
-Additionally, make sure that the following extensions are enabled in your PHP:
-
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+- Uraian dan lampiran terenkripsi at rest; ciphertext disimpan sebagai ASCII agar aman di kolom `TEXT` SQLite.
+- Tiket anonim tidak menyimpan identitas pelapor yang terlihat petugas; kode akses hanya disimpan sebagai hash.
+- CSRF aktif, RBAC per route, audit log, dan pembatasan percobaan login.
+- Jangan commit `.env`, database lokal, atau kredensial produksi.

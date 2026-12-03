@@ -28,7 +28,7 @@
     <div class="hero__art">
         <svg viewBox="0 0 520 480" fill="none" role="img" aria-label="Ilustrasi tiket pengaduan dengan sinyal pemantauan">
             <g stroke="#c8ff3d" opacity=".5">
-                <circle cx="300" cy="232" r="196" stroke-dasharray="2 12"/>
+                <circle cx="300" cy="232" r="196" stroke-dasharray="2 12" class="orbit-spin"/>
                 <circle cx="300" cy="232" r="148" opacity=".45"/>
                 <path d="M300 20v424M84 232h432" opacity=".14"/>
             </g>
