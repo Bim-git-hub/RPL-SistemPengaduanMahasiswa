@@ -62,5 +62,15 @@
                 el.addEventListener('pointerleave', reset);
             });
         }
+
+        // Tutup popup notifikasi saat klik luar / Escape.
+        document.querySelectorAll('.notif-pop').forEach((pop) => {
+            document.addEventListener('click', (e) => {
+                if (pop.open && !pop.contains(e.target)) pop.open = false;
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && pop.open) pop.open = false;
+            });
+        });
     });
 })();

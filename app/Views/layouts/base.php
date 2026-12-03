@@ -39,6 +39,17 @@ if ($role === 'admin') {
 }
 
 $pageTitle = trim($this->renderSection('title'));
+$userId = (int) session('userId');
+$notifCount = 0;
+$notifLatest = [];
+if ($userId > 0) {
+    $notifModel = model(\App\Models\NotificationModel::class);
+    $notifCount = $notifModel->where('user_id', $userId)->where('read_at', null)->countAllResults();
+    $notifLatest = model(\App\Models\NotificationModel::class)
+        ->where('user_id', $userId)
+        ->orderBy('created_at', 'DESC')
+        ->findAll(3);
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -101,10 +112,35 @@ $pageTitle = trim($this->renderSection('title'));
         <header class="topbar">
             <div class="topbar__crumb">SIRENA <span class="text-lime">/</span> <strong><?= esc($roleLabel) ?></strong></div>
             <div class="topbar__actions">
-                <a class="btn btn--sm btn--ghost" href="/notifikasi">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                    Notifikasi
-                </a>
+                <details class="notif-pop">
+                    <summary class="btn btn--sm btn--ghost notif-pop__btn" aria-label="Notifikasi">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        <span class="notif-pop__label">Notifikasi</span>
+                        <?php if ($notifCount > 0): ?>
+                            <span class="notif-badge" aria-label="<?= $notifCount ?> belum dibaca"><?= $notifCount > 99 ? '99+' : $notifCount ?></span>
+                        <?php endif; ?>
+                    </summary>
+                    <div class="notif-panel" role="region" aria-label="Notifikasi terbaru">
+                        <div class="notif-panel__head">
+                            <strong>Notifikasi</strong>
+                            <?php if ($notifCount > 0): ?><span class="badge" data-status="Baru"><?= $notifCount ?> baru</span><?php endif; ?>
+                        </div>
+                        <?php if ($notifLatest === []): ?>
+                            <p class="muted small" style="margin:0">Belum ada notifikasi.</p>
+                        <?php else: ?>
+                            <ul class="notif-list">
+                                <?php foreach ($notifLatest as $n): ?>
+                                    <li class="notif-item <?= $n['read_at'] ? '' : 'is-unread' ?>">
+                                        <span class="notif-item__title"><?= esc($n['title']) ?></span>
+                                        <span class="notif-item__msg"><?= esc(mb_strimwidth((string) $n['message'], 0, 90, '...')) ?></span>
+                                        <span class="notif-item__meta mono"><?= esc(date('d/m H:i', strtotime((string) $n['created_at']))) ?></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                        <a class="btn btn--ghost btn--sm btn--block" href="/notifikasi">Lihat semua notifikasi</a>
+                    </div>
+                </details>
                 <?php if ($role === 'mahasiswa'): ?>
                     <a class="btn btn--sm btn--primary" href="/pengaduan/buat">Lapor</a>
                 <?php endif; ?>

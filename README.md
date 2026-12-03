@@ -22,6 +22,10 @@ Semua akun memakai kata sandi default **`demo12345`** (kecuali `DEMO_PASSWORD` d
 | --- | --- | --- | --- | --- | --- |
 | Mahasiswa | `demo.mahasiswa@kampus.ac.id` | `demo12345` | `DEMO-MAHASISWA` | - | Sistem Informasi |
 | Petugas | `demo.petugas@kampus.ac.id` | `demo12345` | `DEMO-PETUGAS` | Akademik | - |
+| Petugas | `demo.petugas.prodi@kampus.ac.id` | `demo12345` | `DEMO-PETUGAS-PRODI` | Prodi | - |
+| Petugas | `demo.petugas.keuangan@kampus.ac.id` | `demo12345` | `DEMO-PETUGAS-KEUANGAN` | Keuangan | - |
+| Petugas | `demo.petugas.sarpras@kampus.ac.id` | `demo12345` | `DEMO-PETUGAS-SARPRAS` | Sarana dan Prasarana | - |
+| Petugas | `demo.petugas.kemahasiswaan@kampus.ac.id` | `demo12345` | `DEMO-PETUGAS-KEMAHASISWAAN` | Kemahasiswaan | - |
 | Admin | `demo.admin@kampus.ac.id` | `demo12345` | `DEMO-ADMIN` | Admin | - |
 | Pimpinan | `demo.pimpinan@kampus.ac.id` | `demo12345` | `DEMO-PIMPINAN` | - | - |
 | Satgas | `demo.satgas@kampus.ac.id` | `demo12345` | `DEMO-SATGAS` | Satgas | - |
