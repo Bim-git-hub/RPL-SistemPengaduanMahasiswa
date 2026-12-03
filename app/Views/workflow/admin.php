@@ -1,31 +1,70 @@
-<!doctype html>
-<html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin Pengaduan</title></head>
-<body>
-<main>
-    <h1>Panel Admin — verifikasi, pengalihan, tolak</h1>
-    <p>Admin verifikasi dalam 1 hari kerja. <strong>Hanya Admin</strong> boleh pengalihan unit. Kategori sensitif dirujuk Satgas.</p>
-    <table>
-        <thead><tr><th>Tiket</th><th>Status</th><th>Kategori</th><th>Unit</th><th>Aksi</th></tr></thead>
-        <tbody>
-        <?php foreach ($pengaduan as $row): ?>
-            <tr>
-                <td><a href="/pengaduan/tiket/<?= (int) $row['id'] ?>"><?= esc($row['ticket_number']) ?></a></td>
-                <td><?= esc($row['status']) ?></td>
-                <td><?= esc($row['kategori_name'] ?? '-') ?></td>
-                <td><?= (int) $row['unit_id'] ?: '-' ?></td>
-                <td>
-                    <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/verifikasi"><?= csrf_field() ?><button type="submit">Verifikasi</button></form>
-                    <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/tolak"><?= csrf_field() ?><input name="alasan" required placeholder="Alasan wajib"><button type="submit">Tolak</button></form>
-                    <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/pengalihan"><?= csrf_field() ?>
-                        <select name="unit_id"><option value="">-- unit --</option><?php foreach ($unit as $u): ?><option value="<?= (int) $u['id'] ?>"><?= esc($u['name']) ?></option><?php endforeach; ?></select>
-                        <input name="alasan" placeholder="Alasan"><button type="submit">Alihkan</button>
-                    </form>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        </tbody>
-    </table>
-</main>
-</body>
-</html>
+<?= $this->extend('layouts/base') ?>
+
+<?= $this->section('title') ?>Verifikasi Tiket<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Admin · F-06</p>
+        <h1>Verifikasi tiket</h1>
+        <p class="page-head__lede">Setujui, tolak, atau alihkan unit. Target verifikasi: 1 hari kerja. Pengalihan hanya oleh Admin.</p>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/admin/kategori">Atur SLA</a>
+</div>
+
+<section class="card">
+    <div class="card__head">
+        <h2>Antrean verifikasi</h2>
+        <span class="card__hint"><?= count($pengaduan) ?> tiket</span>
+    </div>
+
+    <?php if ($pengaduan === []): ?>
+        <div class="empty">
+            <svg viewBox="0 0 120 70" fill="none" aria-hidden="true"><rect x="10" y="12" width="100" height="46" rx="7" stroke="currentColor" stroke-width="2"/><path d="M36 12v46" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 5"/><path d="M50 30h42M50 40h26" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <p>Tidak ada tiket yang menunggu verifikasi.</p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Tiket</th><th>Status</th><th>Kategori</th><th>Unit</th><th>Aksi</th></tr>
+                </thead>
+                <tbody>
+                <?php foreach ($pengaduan as $row): ?>
+                    <tr>
+                        <td><a href="/pengaduan/tiket/<?= (int) $row['id'] ?>"><?= esc($row['ticket_number']) ?></a></td>
+                        <td><span class="badge" data-status="<?= esc($row['status']) ?>"><?= esc($row['status']) ?></span></td>
+                        <td><?= esc($row['kategori_name'] ?? '-') ?></td>
+                        <td><?= (int) $row['unit_id'] ?: '-' ?></td>
+                        <td>
+                            <div class="table-actions">
+                                <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/verifikasi">
+                                    <?= csrf_field() ?>
+                                    <button class="btn btn--sm btn--primary" type="submit">Verifikasi</button>
+                                </form>
+                                <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/tolak">
+                                    <?= csrf_field() ?>
+                                    <input name="alasan" required placeholder="Alasan wajib">
+                                    <button class="btn btn--sm btn--danger" type="submit">Tolak</button>
+                                </form>
+                                <form method="post" action="/admin/pengaduan/<?= (int) $row['id'] ?>/pengalihan">
+                                    <?= csrf_field() ?>
+                                    <select name="unit_id">
+                                        <option value="">Pilih unit</option>
+                                        <?php foreach ($unit as $u): ?>
+                                            <option value="<?= (int) $u['id'] ?>"><?= esc($u['name']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <input name="alasan" placeholder="Alasan">
+                                    <button class="btn btn--sm btn--ghost" type="submit">Alihkan</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+<?= $this->endSection() ?>

@@ -1,71 +1,126 @@
-<!doctype html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Cek Pengaduan Anonim · Sistem Pengaduan Mahasiswa</title>
-</head>
-<body>
-    <main>
+<?= $this->extend('layouts/base') ?>
+
+<?= $this->section('title') ?>Cek Pengaduan Anonim<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Akses anonim · F-03</p>
         <h1>Cek pengaduan anonim</h1>
-        <?php $error = session()->getFlashdata('error'); ?>
-        <?php if ($error): ?><p role="alert"><strong><?= esc($error) ?></strong></p><?php endif; ?>
-        <?php $message = session()->getFlashdata('message'); ?>
-        <?php if ($message): ?><p role="status"><strong><?= esc($message) ?></strong></p><?php endif; ?>
-        <?php $errors = session()->getFlashdata('errors') ?? []; ?>
-        <?php if ($errors): ?>
-            <ul><?php foreach ($errors as $msg): ?><li><?= esc($msg) ?></li><?php endforeach; ?></ul>
-        <?php endif; ?>
+        <p class="page-head__lede">Masukkan nomor tiket dan kode akses. Kode hanya ditampilkan sekali saat pengaduan dibuat.</p>
+    </div>
+</div>
 
-        <form method="post" action="/pengaduan/cek">
-            <?= csrf_field() ?>
-            <p><label for="ticket_number">Nomor tiket</label><br>
-                <input id="ticket_number" name="ticket_number" required maxlength="32" value="<?= esc(old('ticket_number', '')) ?>"></p>
-            <p><label for="access_code">Kode akses</label><br>
-                <input id="access_code" name="access_code" required maxlength="64" value="<?= esc(old('access_code', '')) ?>"></p>
-            <button type="submit">Cek</button>
-        </form>
+<section class="card">
+    <form class="form" method="post" action="/pengaduan/cek">
+        <?= csrf_field() ?>
+        <div class="grid-2">
+            <label class="field">
+                <span>Nomor tiket</span>
+                <input id="ticket_number" name="ticket_number" required maxlength="32" placeholder="PM-2026-XXXX" value="<?= esc(old('ticket_number', '')) ?>">
+            </label>
+            <label class="field">
+                <span>Kode akses</span>
+                <input id="access_code" name="access_code" required maxlength="64" placeholder="Kode rahasia" value="<?= esc(old('access_code', '')) ?>">
+            </label>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn--primary" type="submit">Buka tiket</button>
+            <a class="btn btn--ghost" href="/pengaduan/buat">Buat pengaduan baru</a>
+        </div>
+    </form>
+</section>
 
-        <?php if ($pengaduan): ?>
-            <hr>
-            <h2>Tiket <?= esc($pengaduan['ticket_number']) ?></h2>
-            <p>Status: <strong><?= esc($pengaduan['status']) ?></strong></p>
-            <p>Judul: <?= esc($pengaduan['judul'] ?? '-') ?></p>
-            <p>Uraian: <?= esc($pengaduan['uraian'] ?? '-') ?></p>
-            <p>Dibuat: <?= esc($pengaduan['created_at'] ?? '-') ?></p>
+<?php if ($pengaduan): ?>
+    <div class="section-title">
+        <h2>Tiket <?= esc($pengaduan['ticket_number']) ?></h2>
+        <span class="badge" data-status="<?= esc($pengaduan['status']) ?>"><?= esc($pengaduan['status']) ?></span>
+    </div>
 
-            <h3>Linimasa status</h3>
-            <ol><?php foreach ($riwayat as $r): ?><li><time><?= esc($r['waktu']) ?></time> <?= esc($r['status_lama'] ?? '-') ?> → <strong><?= esc($r['status_baru']) ?></strong> <?= esc($r['alasan'] ?? '') ?></li><?php endforeach; ?></ol>
+    <div class="split">
+        <div class="stack">
+            <section class="card">
+                <dl class="meta-grid">
+                    <div class="meta"><dt>Dibuat</dt><dd><?= esc($pengaduan['created_at'] ?? '-') ?></dd></div>
+                    <div class="meta"><dt>Prioritas</dt><dd><?= esc($pengaduan['prioritas'] ?? '-') ?></dd></div>
+                    <div class="meta"><dt>Judul</dt><dd><?= esc($pengaduan['judul'] ?? '-') ?></dd></div>
+                </dl>
+                <div class="divider"></div>
+                <p class="field-label">Uraian</p>
+                <p style="white-space:pre-wrap;margin:0"><?= esc($pengaduan['uraian'] ?? '-') ?></p>
+            </section>
 
-            <h3>Percakapan publik</h3>
-            <?php foreach ($tanggapan as $t): ?><p><strong><?= esc($t['penulis']) ?></strong>: <?= esc($t['isi']) ?></p><?php endforeach; ?>
+            <section class="card">
+                <div class="card__head"><h2>Percakapan publik</h2></div>
+                <?php if ($tanggapan === []): ?>
+                    <div class="empty">
+                        <svg viewBox="0 0 120 80" fill="none" aria-hidden="true"><path d="M14 18h92v38H58L40 68V56H14V18Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M32 32h56M32 42h38" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                        <p>Belum ada balasan. Petugas akan menanggapi sesuai SLA.</p>
+                    </div>
+                <?php else: ?>
+                    <div class="chat">
+                        <?php foreach ($tanggapan as $t): ?>
+                            <article class="chat__item">
+                                <div class="chat__meta">
+                                    <strong><?= esc($t['penulis']) ?></strong>
+                                    <time><?= esc($t['waktu']) ?></time>
+                                </div>
+                                <p class="chat__body"><?= esc($t['isi']) ?></p>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        </div>
+
+        <aside class="stack">
+            <section class="card">
+                <div class="card__head"><h2>Linimasa</h2></div>
+                <ol class="timeline">
+                    <?php foreach ($riwayat as $r): ?>
+                        <li>
+                            <time><?= esc($r['waktu']) ?></time>
+                            <span class="timeline__body">
+                                <?= esc($r['status_lama'] ?? '-') ?> &rarr; <strong><?= esc($r['status_baru']) ?></strong>
+                                <?php if (! empty($r['alasan'])): ?><br><span class="muted small"><?= esc($r['alasan']) ?></span><?php endif; ?>
+                            </span>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </section>
 
             <?php if ($pengaduan['status'] === 'Menunggu Pelapor'): ?>
-                <h3>Balas permintaan informasi</h3>
-                <form method="post" action="/pengaduan/cek/balas" enctype="multipart/form-data">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="ticket_number" value="<?= esc($pengaduan['ticket_number']) ?>">
-                    <p><label>Kode akses</label><input name="access_code" required maxlength="64"></p>
-                    <textarea name="isi" required></textarea>
-                    <input type="file" name="lampiran[]" multiple accept=".pdf,.jpg,.jpeg,.png,.mp4">
-                    <button type="submit">Balas</button>
-                </form>
+                <section class="card card--accent">
+                    <div class="card__head"><h2>Balas permintaan info</h2></div>
+                    <form class="form" method="post" action="/pengaduan/cek/balas" enctype="multipart/form-data">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="ticket_number" value="<?= esc($pengaduan['ticket_number']) ?>">
+                        <label class="field"><span>Kode akses</span><input name="access_code" required maxlength="64"></label>
+                        <label class="field"><span>Balasan</span><textarea name="isi" required placeholder="Tulis informasi tambahan"></textarea></label>
+                        <label class="field"><span>Lampiran</span><input type="file" name="lampiran[]" multiple accept=".pdf,.jpg,.jpeg,.png,.mp4"></label>
+                        <button class="btn btn--primary" type="submit">Kirim balasan</button>
+                    </form>
+                </section>
             <?php endif; ?>
 
             <?php if ($pengaduan['status'] === 'Selesai'): ?>
-                <h3>Nilai hasil anonim</h3>
-                <form method="post" action="/pengaduan/cek/nilai">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="ticket_number" value="<?= esc($pengaduan['ticket_number']) ?>">
-                    <p><label>Kode akses</label><input name="access_code" required maxlength="64"></p>
-                    <label>Rating 1–5 <input type="number" name="rating" min="1" max="5" required></label>
-                    <label>Komentar <textarea name="komentar"></textarea></label>
-                    <label><input type="radio" name="puas" value="1" checked> Setuju → Ditutup</label>
-                    <label><input type="radio" name="puas" value="0" <?= (int) $pengaduan['reopened_count'] >= 1 ? 'disabled' : '' ?>> Tidak puas → Dibuka Kembali maks 1</label>
-                    <button type="submit">Kirim penilaian</button>
-                </form>
+                <section class="card card--cyan">
+                    <div class="card__head"><h2>Nilai hasil</h2></div>
+                    <form class="form" method="post" action="/pengaduan/cek/nilai">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="ticket_number" value="<?= esc($pengaduan['ticket_number']) ?>">
+                        <label class="field"><span>Kode akses</span><input name="access_code" required maxlength="64"></label>
+                        <label class="field"><span>Rating 1&ndash;5</span><input type="number" name="rating" min="1" max="5" required></label>
+                        <label class="field"><span>Komentar</span><textarea name="komentar" placeholder="Opsional"></textarea></label>
+                        <div class="radio-row">
+                            <label class="check"><input type="radio" name="puas" value="1" checked><span>Puas &rarr; Ditutup</span></label>
+                            <label class="check"><input type="radio" name="puas" value="0" <?= (int) $pengaduan['reopened_count'] >= 1 ? 'disabled' : '' ?>><span>Tidak puas &rarr; Dibuka Kembali (maks 1)</span></label>
+                        </div>
+                        <button class="btn btn--primary" type="submit">Kirim penilaian</button>
+                    </form>
+                </section>
             <?php endif; ?>
-        <?php endif; ?>
-    </main>
-</body>
-</html>
+        </aside>
+    </div>
+<?php endif; ?>
+<?= $this->endSection() ?>

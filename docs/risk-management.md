@@ -2,7 +2,7 @@
 
 Produk: Sistem Pengaduan Mahasiswa (CodeIgniter 4).
 Sumber: PRD `docs/PRD Sistem Pengaduan Mahasiswa.md` §5, §7 + inferensi engineering.
-Status: final commit 5; diperbarui tiap rilis.
+Status: final commit 6; diperbarui tiap rilis.
 Catatan: pemilik layanan/produk di kampus masih **Pertanyaan Terbuka PRD §7**. Field *Owner* diisi sementara; finalisasi bersama pemangku kepentingan.
 
 ## Skala
@@ -33,13 +33,14 @@ Catatan: pemilik layanan/produk di kampus masih **Pertanyaan Terbuka PRD §7**. 
 | R-16 | Retensi data tidak dipatuhi | Kepatuhan | Tinggi | Rendah | 3 | Kebijakan arsip kampus (usulan 5 tahun) lalu anonimisasi; `php spark` job retensi nanti | Hukum/Admin | Terbuka |
 | R-17 | Tidak ada pemilik produk/layanan | Proses | Sedang | Tinggi | 6 | Tetapkan pemilik produk + penanggung jawab layanan (PRD §7) | Pimpinan | Terbuka |
 
-## Status Mitigasi Teknis (commit 5)
+## Status Mitigasi Teknis (commit 5–6)
 
 - R-01/R-07: pengaduan anonim menyimpan `user_id = NULL` + `access_code_hash` SHA-256; kode akses plaintext hanya ditampilkan sekali. Diverifikasi `PengaduanTest`.
 - R-02: jalur Satgas terpisah dari dashboard unit; aksi Satgas memakai filter `role:satgas`. Diverifikasi route + `WorkflowTest`.
 - R-03: `uraian` dan lampiran terenkripsi at rest. Format ciphertext base64 mencegah truncation SQLite (BUG-002, lihat `docs/bug-report.md`).
 - R-04/R-05/R-10: SLA + eskalasi + auto-close 7 hari berjalan via `php spark sla:scan`; pengingat/eskalasi diverifikasi `WorkflowTest` dan `Commit5Test`.
 - R-11: CI/CD skeleton + docs tersedia; target hosting tetap keputusan pemangku kepentingan (PRD §7).
+- R-14: UI commit 6 memakai token warna berkontras, `:focus-visible`, `prefers-reduced-motion`, navigasi responsif, dan tabel yang bisa di-scroll; uji axe WCAG 2.1 A/AA 0 violation pada halaman utama.
 
 ## Catatan Privasi (PRD §5, F-03, §6)
 

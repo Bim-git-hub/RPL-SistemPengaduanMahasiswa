@@ -1,6 +1,6 @@
 # Laporan Analisis dan Perbaikan Bug
 
-Status: **final commit 5**. Seluruh bug di bawah direproduksi sebelum diperbaiki; tidak ada bug fiktif.
+Status: **final commit 6**. Bug di bawah direproduksi dan diperbaiki pada commit 5; commit 6 hanya lapisan UI dan tidak mengubah data/route. Tidak ada bug fiktif.
 Proses: reproduksi → analisis akar penyebab → fix minimal → test runnable → verifikasi lokal (`composer test`, `php spark migrate --all`, `php spark sla:scan`) → catat di sini.
 
 ## Ringkasan Verifikasi

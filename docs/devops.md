@@ -1,22 +1,23 @@
 # Dokumentasi Penerapan DevOps
 
 Produk: Sistem Pengaduan Mahasiswa. Framework: **CodeIgniter 4** (PHP ^8.2, di sini PHP 8.3).
-Status: **final commit 5** (total 5 commit di `main`). Seluruh fitur PRD yang disepakati sudah diimplementasikan; target deploy produksi tetap menunggu keputusan PRD §7.
+Status: **final commit 6** (total 6 commit di `main`). Seluruh fitur PRD yang disepakati sudah diimplementasikan; commit 6 menambahkan lapisan UI Neon Brutalism tanpa mengubah kontrak data. Target deploy produksi tetap menunggu keputusan PRD §7.
 
 ## 1. Repositori & Branching
 
-- `main` selalu bisa di-deploy + hijau. Komit fitur lewat branch, **fast-forward merge** (`git merge --ff-only`) → tidak menambah commit merge. Total commit dikontrol (kamu meminta total 5; commit 1 ini satu dari lima).
+- `main` selalu bisa di-deploy + hijau. Komit fitur lewat branch, **fast-forward merge** (`git merge --ff-only`) → tidak menambah commit merge. Total commit dikontrol; commit 1–5 adalah fitur inti, commit 6 adalah lapisan UI.
 - Branch sementara: `feat/<n>-<slug>`, `fix/<slug>`, `release/x.y`, `hotfix/<slug>`. Branch ref disimpan; karena ff-only tidak menambah commit di `main`.
 - Tag rilis `vX.Y.Z`. CD berjalan pada `main` + tag `v*`.
 - Conventional Commits ringan: `chore:`, `feat:`, `fix:`, `docs:`, `test:`, `refactor:`. Bahasa Indonesia / Inggris.
 - `.env`, secret, `vendor/`, `writable/*` (kecuali `.gitkeep`/`index.html`) **tidak** di-commit. `.env.example` + `env` (CI4 template) di-commit tanpa nilai rahasia.
 
-Pemetaan 5 commit (semua sudah di `main`, branch fitur disimpan):
+Pemetaan 6 commit (semua sudah di `main`, branch fitur disimpan):
 1. `chore: scaffold CI4 + CI/CD + docs kerangka`
 2. `feat: autentikasi + RBAC + audit log`
 3. `feat: pengaduan + lampiran + anonim`
 4. `feat: workflow tiket + SLA + notifikasi + satgas`
 5. `feat: penilaian + dashboard + ekspor + admin + laporan bug`
+6. `feat: UI Neon Brutalism + aset vektor`
 
 ## 2. Lingkungan
 
@@ -92,7 +93,7 @@ PRD §6. SMTP. SLA scan: `php spark sla:scan` via cron/scheduler (pengingat 75%,
 - Reset cache `php spark cache:clear`; `php spark optimize`/`php spark optimize:clear`.
 - Repo GitHub: `https://github.com/Bim-git-hub/RPL-SistemPengaduanMahasiswa` (push via HTTPS; `gh` tidak tersedia di environment ini). Branch protection + required CI + secrets diisi manual di GitHub. (Tidak menyimpan token.)
 
-## 12. Verifikasi Rilis commit 5 (lokal, setara CI)
+## 12. Verifikasi Rilis commit 6 (lokal, setara CI)
 
 Perintah dan hasil nyata:
 
@@ -102,5 +103,7 @@ composer test               # OK (25 tests, 81 assertions)
 php spark sla:scan          # SLA scan selesai; 0 event diproses.
 git diff --check            # bersih
 ```
+
+Verifikasi UI commit 6: `php spark serve`, login tiap peran demo, cek landing/login/beranda/tiket/dashboard/admin pada viewport desktop 1264×900 dan mobile 390×844. `agent-browser a11y` (WCAG 2.1 A/AA) melaporkan 0 violation pada landing, login, beranda, dashboard, dan kategori. Halaman publik & beranda merespons 200 tanpa `Fatal error`/`Warning`.
 
 Bug produksi yang ditemukan saat verifikasi + perbaikannya didokumentasikan di `docs/bug-report.md` (BUG-001 route `{id}`, BUG-002 truncation ciphertext). Status CI GitHub **belum** diverifikasi dari environment ini; jalankan workflow setelah push dan cek tab Actions.

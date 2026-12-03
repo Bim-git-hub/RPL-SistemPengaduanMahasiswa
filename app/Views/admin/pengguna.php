@@ -1,25 +1,72 @@
-<!doctype html>
-<html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pengguna</title></head>
-<body>
-<main>
-    <h1>Admin — Pengguna / petugas</h1>
-    <?php $message = session()->getFlashdata('message'); ?><?php if ($message): ?><p><?= esc($message) ?></p><?php endif; ?>
-    <?php $errors = session()->getFlashdata('errors') ?? []; ?><?php if ($errors): ?><ul><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul><?php endif; ?>
-    <form method="post" action="/admin/pengguna"><?= csrf_field() ?><input type="hidden" name="id" value="0">
-        <p><label>NIM/NIP <input name="nim_nip" maxlength="32"></label></p>
-        <p><label>Nama <input name="name" required maxlength="150"></label></p>
-        <p><label>Email <input name="email" type="email" required maxlength="191"></label></p>
-        <p><label>Kata sandi <input name="password" type="password" minlength="8" required></label></p>
-        <p><label>Peran <select name="role_id"><?php foreach ($roles as $r): ?><option value="<?= (int) $r['id'] ?>"><?= esc($r['name']) ?></option><?php endforeach; ?></select></label></p>
-        <p><label>Unit <input name="unit" maxlength="100"></label></p>
-        <p><label>Prodi <input name="prodi" maxlength="100"></label></p>
-        <p><label>Status <select name="status_active"><option value="1">aktif</option><option value="0">nonaktif</option></select></label></p>
-        <button type="submit">Tambah pengguna</button>
-    </form>
-    <table><thead><tr><th>Email</th><th>Nama</th><th>Unit</th><th>Aktif</th></tr></thead><tbody>
-        <?php foreach ($pengguna as $p): ?><tr><td><?= esc($p['email']) ?></td><td><?= esc($p['name']) ?></td><td><?= esc($p['unit'] ?? '-') ?></td><td><?= (int) $p['status_active'] ? 'ya' : 'tidak' ?></td></tr><?php endforeach; ?>
-    </tbody></table>
-</main>
-</body>
-</html>
+<?= $this->extend('layouts/base') ?>
+
+<?= $this->section('title') ?>Pengguna<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Admin · F-11</p>
+        <h1>Pengguna &amp; petugas</h1>
+        <p class="page-head__lede">Kelola akun, peran, dan status aktif. Setiap perubahan dicatat di audit log.</p>
+    </div>
+</div>
+
+<div class="split">
+    <section class="card">
+        <div class="card__head">
+            <h2>Daftar pengguna</h2>
+            <span class="card__hint"><?= count($pengguna) ?> akun</span>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Email</th><th>Nama</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                <?php foreach ($pengguna as $p): ?>
+                    <tr>
+                        <td class="mono small"><?= esc($p['email']) ?></td>
+                        <td>
+                            <?= esc($p['name']) ?>
+                            <span class="muted small" style="display:block"><?= esc($p['unit'] ?? '-') ?></span>
+                        </td>
+                        <td>
+                            <span class="badge" data-status="<?= (int) $p['status_active'] ? 'Selesai' : 'Ditolak' ?>">
+                                <?= (int) $p['status_active'] ? 'Aktif' : 'Nonaktif' ?>
+                            </span>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <aside class="card card--accent">
+        <div class="card__head"><h2>Tambah pengguna</h2></div>
+        <form class="form" method="post" action="/admin/pengguna">
+            <?= csrf_field() ?>
+            <input type="hidden" name="id" value="0">
+            <div class="grid-2">
+                <label class="field"><span>NIM / NIP</span><input name="nim_nip" maxlength="32" placeholder="Opsional"></label>
+                <label class="field"><span>Nama</span><input name="name" required maxlength="150"></label>
+            </div>
+            <label class="field"><span>Email</span><input name="email" type="email" required maxlength="191" placeholder="nama@kampus.ac.id"></label>
+            <label class="field"><span>Kata sandi</span><input name="password" type="password" minlength="8" required placeholder="Minimal 8 karakter"></label>
+            <label class="field">
+                <span>Peran</span>
+                <select name="role_id"><?php foreach ($roles as $r): ?><option value="<?= (int) $r['id'] ?>"><?= esc($r['name']) ?></option><?php endforeach; ?></select>
+            </label>
+            <div class="grid-2">
+                <label class="field"><span>Unit</span><input name="unit" maxlength="100" placeholder="Opsional"></label>
+                <label class="field"><span>Prodi</span><input name="prodi" maxlength="100" placeholder="Opsional"></label>
+            </div>
+            <label class="field">
+                <span>Status</span>
+                <select name="status_active"><option value="1">aktif</option><option value="0">nonaktif</option></select>
+            </label>
+            <button class="btn btn--primary" type="submit">Tambah pengguna</button>
+        </form>
+    </aside>
+</div>
+<?= $this->endSection() ?>
